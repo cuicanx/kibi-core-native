@@ -128,7 +128,18 @@ public final class CumulusForms {
                 KibiSuite.warn("[表单] 读取按钮结果失败: " + t);
             }
             try {
-                if (onClick != null) onClick.accept(id);
+                if (onClick == null) return;
+                final int buttonId = id;
+                // Geyser 的按钮回调运行在 NetherNet 异步线程；Bukkit 禁止异步分发命令/操作玩家，
+                // 统一切回主线程执行，避免 "Asynchronous Command Dispatched Async"。
+                if (org.bukkit.Bukkit.isPrimaryThread()) {
+                    onClick.accept(buttonId);
+                } else {
+                    org.bukkit.Bukkit.getScheduler().runTask(org.bukkit.plugin.java.JavaPlugin.getPlugin(KibiSuite.class), () -> {
+                        try { onClick.accept(buttonId); }
+                        catch (Throwable t2) { KibiSuite.warn("[表单] 按钮回调异常: " + t2); }
+                    });
+                }
             } catch (Throwable t) {
                 KibiSuite.warn("[表单] 按钮回调异常: " + t);
             }

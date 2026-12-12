@@ -171,7 +171,7 @@ public final class MenuClockFeature implements Listener {
                 Arrays.asList(settings.theme(settings.clockButtonJava()),
                         settings.theme(settings.clockButtonBedrock()),
                         settings.theme(settings.clockButtonDefault())),
-                Arrays.asList("PATH:textures/items/map", "PATH:textures/items/clock", "PATH:textures/items/compass"),
+                choiceIcons(),
                 id -> {
                     if (id == 0) openJava(p);
                     else if (id == 1) openBedrock(p);
@@ -187,7 +187,7 @@ public final class MenuClockFeature implements Listener {
                 Arrays.asList(settings.theme(settings.clockButtonJava()),
                         settings.theme(settings.clockButtonBedrock()),
                         settings.theme(settings.clockButtonAsk())),
-                Arrays.asList("PATH:textures/items/map", "PATH:textures/items/clock", "PATH:textures/items/compass"),
+                choiceIcons(),
                 id -> {
                     String type = id == 0 ? "java" : (id == 1 ? "bedrock" : "ask");
                     if (settings.clockRememberChoice()) savePref(p.getUniqueId(), type);
@@ -199,6 +199,21 @@ public final class MenuClockFeature implements Listener {
                     else showChoice(p);
                 });
         GeyserBridge.sendForm(p.getUniqueId(), form);
+    }
+
+    /** 菜单类型选择窗的三个按钮图标；未开启图标或留空时返回空串（无图标）。 */
+    private java.util.List<String> choiceIcons() {
+        if (!settings.formIconsEnabled()) return Arrays.asList("", "", "");
+        String type = settings.formIconType();
+        String prefix = type.equals("URL") ? "URL:" : "PATH:";
+        String a = settings.raw("menu-clock.form.icon-java", "");
+        String b = settings.raw("menu-clock.form.icon-bedrock", "");
+        String c = settings.raw("menu-clock.form.icon-default", "");
+        java.util.function.Function<String, String> norm = v -> {
+            if (v == null || v.isBlank() || v.equalsIgnoreCase("none")) return "";
+            return v.contains(":") ? v : prefix + v;
+        };
+        return Arrays.asList(norm.apply(a), norm.apply(b), norm.apply(c));
     }
 
     private String getPref(UUID uuid) {

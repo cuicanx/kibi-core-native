@@ -39,10 +39,13 @@ theme:
 
 # ---------- 基岩表单外观 ----------
 menu-form:
-  # 按钮图标总开关
-  icons-enabled: true
-  # 未显式写类型时使用的图标类型：PATH=资源包路径，URL=图片链接
-  icon-type: PATH
+  # 按钮图标总开关。
+  # 注意：基岩版 PATH 图标要求是资源包内真实存在的图片路径，填 vanilla 物品纹理
+  # （如 textures/items/compass）会显示成错乱的紫黑棋盘格，故默认关闭。
+  # 需要图标时请使用 URL 类型，填入能稳定访问的 PNG 图片直链。
+  icons-enabled: false
+  # 未显式写类型时使用的图标类型：PATH=资源包路径，URL=图片直链
+  icon-type: URL
   # 分类按钮默认图标（可在 menus.yml 每个分类/按钮上用 icon 覆盖，写 none 表示不要图标）
   default-icons:
     teleport: 'textures/items/compass'
@@ -152,6 +155,10 @@ menu-clock:
     default-content: '{text}此后使用菜单物品将不再询问'
     button-ask: '每次询问'
     choice-message: '{accent}已保存默认菜单类型：{text}{type}'
+    # 三个按钮图标（Java/基岩/设置默认）。留空=无图标；需要时用 URL:图片直链。
+    icon-java: ''
+    icon-bedrock: ''
+    icon-default: ''
   join-message: '{accent}[菜单] 你获得了一个菜单时钟!'
   full-message: '{back}[菜单] 背包已满，请腾出空间后重新登录'
 

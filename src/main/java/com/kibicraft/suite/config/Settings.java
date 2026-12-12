@@ -129,9 +129,9 @@ public final class Settings {
     public List<String> fakeNames() { return cfg.getStringList("fake-players.random-names"); }
 
     // ---------- 表单显示 ----------
-    public boolean formIconsEnabled() { return cfg.getBoolean("menu-form.icons-enabled", true); }
+    public boolean formIconsEnabled() { return cfg.getBoolean("menu-form.icons-enabled", false); }
     public String formIconType() {
-        String t = c("menu-form.icon-type", "PATH").toUpperCase();
+        String t = c("menu-form.icon-type", "URL").toUpperCase();
         return (t.equals("URL") ? "URL" : "PATH");
     }
     public String defaultCategoryIcon(String key) {
