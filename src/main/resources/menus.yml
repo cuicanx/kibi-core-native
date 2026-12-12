@@ -1,0 +1,117 @@
+# ============================================================
+#  心域物语核心套件 · /gmenu 基岩表单菜单配置
+#  由旧 GMENU + TrMenu（main/teleport/function/personal）杂交迁移
+#  每个分类、每个按钮都可自由开启关闭（enabled: true/false）
+#  颜色代码见 config.yml 的 theme 段；{title/text/accent/...} 会替换为配色
+# ============================================================
+
+main:
+  title: '{title}心域物语 §r§8· 菜单'
+  content: '{text}选择一个分类：'
+  # 返回按钮文字
+  back-button: '{back}返回上一级'
+
+# ---------- 菜单分类 ----------
+categories:
+  # ---- 传送 ----
+  teleport:
+    enabled: true
+    title: '{title}传送'
+    content: '{text}选择传送功能：'
+    items:
+      - label: '{accent}随机传送'
+        command: 'rtp'
+        enabled: true
+      - label: '{accent}传送锚点 /warp'
+        command: 'warp'
+        enabled: true
+      - label: '{accent}家园列表 /home'
+        command: 'home'
+        enabled: true
+      - label: '{accent}设置家园（默认）'
+        command: 'sethome 默认'
+        enabled: true
+      - label: '{accent}传送至玩家 /tpa'
+        command: 'tpa'
+        enabled: true
+      - label: '{accent}传送至领地'
+        command: 'dominion tp'
+        enabled: true
+
+  # ---- 功能 ----
+  function:
+    enabled: true
+    title: '{title}功能'
+    content: '{text}常用功能：'
+    items:
+      - label: '{text}签到'
+        command: 'litesignin gui'
+        enabled: true
+      - label: '{accent}称号商店'
+        command: 'plt shop'
+        enabled: true
+      - label: '{accent}查看高级附魔'
+        command: 'eenchants list'
+        enabled: true
+      - label: '{accent}我的领地'
+        command: 'dominion'
+        enabled: true
+      - label: '{accent}MC 技能菜单'
+        command: 'skills'
+        enabled: true
+      - label: '{accent}服务器商店（黑市）'
+        command: 'blackmarket'
+        enabled: true
+      - label: '{text}墓碑菜单'
+        command: 'gravesx'
+        enabled: true
+
+  # ---- 工具箱（Java GUI 容器项：基岩端可能无法正常显示）----
+  toolbox:
+    enabled: true
+    title: '{title}工具箱'
+    content: '{text}快捷功能（部分容器在基岩端可能异常）：'
+    items:
+      - label: '{accent}末影箱（可能异常）'
+        command: 'enderchest'
+        enabled: true
+      - label: '{accent}铁砧（可能异常）'
+        command: 'anvil'
+        enabled: true
+      - label: '{accent}砂轮（可能异常）'
+        command: 'grindstone'
+        enabled: true
+      - label: '{accent}锻造台（可能异常）'
+        command: 'smithingtable'
+        enabled: true
+      - label: '{accent}工作台（可能异常）'
+        command: 'workbench'
+        enabled: true
+      - label: '{text}戴帽子'
+        command: 'hat'
+        enabled: true
+      - label: '{text}坐下'
+        command: 'sit'
+        enabled: true
+
+  # ---- 个人信息 ----
+  personal:
+    enabled: true
+    title: '{title}个人信息'
+    content: '{text}账户与个人信息：'
+    items:
+      - label: '{accent}称号仓库'
+        command: 'plt open'
+        enabled: true
+      - label: '{accent}我的交易记录'
+        command: 'bmrecord'
+        enabled: true
+      - label: '{text}更换皮肤'
+        command: 'skins'
+        enabled: true
+      - label: '{text}刷新皮肤'
+        command: 'skin update'
+        enabled: true
+      - label: '{back}点击自杀'
+        command: 'suicide'
+        enabled: true
