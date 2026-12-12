@@ -98,8 +98,8 @@ public final class RegisterFeature {
             boolean ok = callVoidOk(authme, "forceRegister",
                     new Class<?>[]{Player.class, String.class}, player, pw);
             if (!ok) {
-                ok = callBoolObj(authme, "registerPlayer",
-                        new Class<?>[]{String.class, String.class}, player.getName(), pw);
+                ok = Boolean.TRUE.equals(callBoolObj(authme, "registerPlayer",
+                        new Class<?>[]{String.class, String.class}, player.getName(), pw));
             }
             if (!ok) {
                 plugin.getLogger().warning("[注册] " + player.getName() + " 自动注册失败");
