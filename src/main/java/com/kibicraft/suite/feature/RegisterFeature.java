@@ -4,25 +4,22 @@ import com.kibicraft.suite.GeyserBridge;
 import com.kibicraft.suite.KibiSuite;
 import com.kibicraft.suite.config.Settings;
 import org.bukkit.entity.Player;
-import org.geysermc.cumulus.form.CustomForm;
 
 import java.lang.reflect.Method;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 基岩首次注册表单，对接服务器现有 AuthMe（AuthMeReReloaded）。
+ * 基岩玩家无感注册/登录，对接服务器现有 AuthMe（AuthMeReReloaded）。
  *
- * 基岩玩家不走 AuthMe 的 /register（那需要 captcha 验证码，基岩无 GUI 输入），
- * 而是弹 Cumulus CustomForm，提交后调用 AuthMeApi.forceRegister（API 注册路径，
- * 天然绕过 captcha）+ forceLogin，所以基岩玩家完全不需要验证码。
- * Java 玩家的 captcha 配置保持不变。
+ * 基岩玩家不走 AuthMe 的 /register（那需要 captcha 验证码，基岩无 GUI 输入不便），
+ * 而是：检测到未注册的基岩玩家 → 自动生成一个随机密码 → 调用
+ * AuthMeApi.forceRegister（API 注册路径，天然绕过 captcha）+ forceLogin，
+ * 玩家全程无需任何输入。已注册的基岩玩家每次进服自动 forceLogin。
+ * Java 玩家的 captcha / 密码注册流程完全不变。
  */
 public final class RegisterFeature {
     private final KibiSuite plugin;
     private final Settings settings;
-    private final Set<UUID> offered = ConcurrentHashMap.newKeySet();
 
     /** floodgate 基岩玩家的 UUID 前缀（实测 .HaooXuan = 00000000-0000-0000-0009-...） */
     private static final String FLOODGATE_PREFIX = "00000000-0000-0000-0009-";
@@ -32,7 +29,7 @@ public final class RegisterFeature {
         this.settings = settings;
     }
 
-    public void reload() { offered.clear(); }
+    public void reload() { }
     public void stop() { }
 
     /** 判定基岩：UUID 前缀优先（最可靠），Geyser API 辅助。 */
@@ -42,6 +39,10 @@ public final class RegisterFeature {
         return GeyserBridge.isBedrock(uuid);
     }
 
+    /**
+     * 基岩玩家进服时调用：未注册则随机密码自动注册，已注册则自动登录。
+     * 全程无 GUI、无需玩家输入。
+     */
     public void offer(UUID uuid) {
         if (uuid == null) return;
         if (!isBedrock(uuid)) {
@@ -58,60 +59,63 @@ public final class RegisterFeature {
             plugin.getLogger().warning("[注册] AuthMeApi 未找到，跳过");
             return;
         }
-        Object registered = call(authme, "isRegistered", new Class<?>[]{String.class}, player.getName());
-        if (Boolean.TRUE.equals(registered)) {
-            plugin.getLogger().info("[注册] " + player.getName() + " 已注册，跳过（走 AuthMe 自动登录）");
+
+        boolean registered = Boolean.TRUE.equals(
+                callBoolObj(authme, "isRegistered", new Class<?>[]{String.class}, player.getName()));
+
+        // 已注册：按配置决定是否每次进服自动登录
+        if (registered) {
+            if (!settings.registerAutoLogin()) {
+                plugin.getLogger().info("[注册] " + player.getName() + " 已注册，自动登录开关关闭，跳过");
+                return;
+            }
+            boolean authed = Boolean.TRUE.equals(
+                    callBoolObj(authme, "isAuthenticated", new Class<?>[]{Player.class}, player));
+            if (!authed) {
+                boolean ok = callVoidOk(authme, "forceLogin", new Class<?>[]{Player.class}, player);
+                plugin.getLogger().info("[注册] " + player.getName() + " 已注册，自动登录=" + ok);
+            } else {
+                plugin.getLogger().info("[注册] " + player.getName() + " 已注册且已登录，跳过");
+            }
             return;
         }
-        if (!offered.add(uuid)) return;
-        plugin.getLogger().info("[注册] 向基岩玩家 " + player.getName() + " 弹出注册表单");
-        present(uuid, player, authme);
+
+        // 未注册：按配置决定是否随机密码自动注册
+        if (!settings.registerAutoEnabled()) {
+            plugin.getLogger().info("[注册] " + player.getName() + " 未注册，但自动注册开关关闭，跳过");
+            return;
+        }
+        autoRegister(uuid, player, authme);
     }
 
-    private void present(UUID uuid, Player player, Object authme) {
-        int min = settings.registerMinLen();
+    private void autoRegister(UUID uuid, Player player, Object authme) {
         try {
-            CustomForm form = CustomForm.builder()
-                    .title(settings.theme("{title}" + settings.registerTitle()))
-                    .label(settings.theme(settings.registerLabel()).replace("{min}", String.valueOf(min)))
-                    .input(settings.theme("{accent}" + settings.registerPw()), settings.registerPwPh(), "")
-                    .input(settings.theme("{accent}" + settings.registerConfirm()), settings.registerConfirmPh(), "")
-                    .validResultHandler(response -> {
-                        String pw = response.getInput(0);
-                        String confirm = response.getInput(1);
-                        if (pw == null || pw.length() < min) {
-                            GeyserBridge.message(uuid, "§c密码太短，请至少 " + min + " 位。重新进服可再次注册。");
-                            return;
-                        }
-                        if (!pw.equals(confirm)) {
-                            GeyserBridge.message(uuid, "§c两次密码不一致。重新进服可再次注册。");
-                            return;
-                        }
-                        // API_REGISTRATION 路径，绕过 captcha
-                        boolean ok = callVoidOk(authme, "forceRegister",
-                                new Class<?>[]{Player.class, String.class}, player, pw);
-                        if (!ok) {
-                            ok = callBool(authme, "registerPlayer",
-                                    new Class<?>[]{String.class, String.class}, player.getName(), pw);
-                        }
-                        plugin.getLogger().info("[注册] " + player.getName() + " forceRegister 结果=" + ok);
-                        if (!ok) {
-                            GeyserBridge.message(uuid, "§c注册失败，请联系管理员。");
-                            return;
-                        }
-                        callVoidOk(authme, "forceLogin",
-                                new Class<?>[]{Player.class, boolean.class}, player, true);
-                        offered.remove(uuid);
-                        GeyserBridge.message(uuid, "§a注册成功，已自动登录。欢迎来到心域物语！");
-                    })
-                    .closedOrInvalidResultHandler(() -> offered.remove(uuid))  // 关掉后下次进服可重弹
-                    .build();
-            boolean sent = GeyserBridge.sendForm(uuid, form);
-            plugin.getLogger().info("[注册] sendForm(" + player.getName() + ")=" + sent);
-            if (!sent) offered.remove(uuid);
+            // 随机密码：UUID 去横线 = 32 位，足够且无需玩家记忆（玩家永远走自动登录）
+            String pw = UUID.randomUUID().toString().replace("-", "");
+            plugin.getLogger().info("[注册] 基岩新玩家 " + player.getName() + " 自动注册中（随机密码）");
+
+            // API_REGISTRATION 路径，绕过 captcha
+            boolean ok = callVoidOk(authme, "forceRegister",
+                    new Class<?>[]{Player.class, String.class}, player, pw);
+            if (!ok) {
+                ok = callBoolObj(authme, "registerPlayer",
+                        new Class<?>[]{String.class, String.class}, player.getName(), pw);
+            }
+            if (!ok) {
+                plugin.getLogger().warning("[注册] " + player.getName() + " 自动注册失败");
+                return;
+            }
+
+            boolean logged = callVoidOk(authme, "forceLogin",
+                    new Class<?>[]{Player.class}, player);
+            plugin.getLogger().info("[注册] " + player.getName() + " 自动注册成功，自动登录=" + logged);
+
+            String msg = settings.registerAutoMessage();
+            if (msg != null && !msg.isBlank()) {
+                GeyserBridge.message(uuid, msg);
+            }
         } catch (Throwable t) {
-            plugin.getLogger().warning("[注册] 弹表单异常: " + t);
-            offered.remove(uuid);
+            plugin.getLogger().warning("[注册] 自动注册异常: " + t);
         }
     }
 
@@ -125,7 +129,8 @@ public final class RegisterFeature {
         }
     }
 
-    private static Object call(Object target, String method, Class<?>[] types, Object... args) {
+    /** 返回 Boolean（isRegistered / isAuthenticated 的 boolean 原语反射结果）。 */
+    private static Object callBoolObj(Object target, String method, Class<?>[] types, Object... args) {
         try {
             Method m = findMethod(target.getClass(), method, types);
             if (m == null) return null;
@@ -140,15 +145,6 @@ public final class RegisterFeature {
             if (m == null) return false;
             m.invoke(target, args);
             return true;
-        } catch (Throwable t) { return false; }
-    }
-
-    private static boolean callBool(Object target, String method, Class<?>[] types, Object... args) {
-        try {
-            Method m = findMethod(target.getClass(), method, types);
-            if (m == null) return false;
-            Object r = m.invoke(target, args);
-            return !Boolean.FALSE.equals(r);
         } catch (Throwable t) { return false; }
     }
 

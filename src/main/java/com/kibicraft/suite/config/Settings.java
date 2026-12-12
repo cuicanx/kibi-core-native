@@ -82,15 +82,14 @@ public final class Settings {
     public String welcomeWeb() { return c("welcome.button-web", "访问官网"); }
     public String welcomeOk() { return c("welcome.button-ok", "知道了"); }
 
-    // ---------- 注册 ----------
-    public int registerMinLen() { return Math.max(4, cfg.getInt("register.min-password-length", 6)); }
+    // ---------- 注册（基岩无感自动注册） ----------
     public int registerDelaySeconds() { return cfg.getInt("register.delay-seconds", 2); }
-    public String registerTitle() { return c("register.title", "注册账户"); }
-    public String registerLabel() { return c("register.label", "首次游玩请设置密码。"); }
-    public String registerPw() { return c("register.input-password", "密码"); }
-    public String registerConfirm() { return c("register.input-confirm", "确认密码"); }
-    public String registerPwPh() { return c("register.placeholder-password", "请输入密码"); }
-    public String registerConfirmPh() { return c("register.placeholder-confirm", "请再次输入密码"); }
+    /** 自动注册/登录成功后给基岩玩家的一条提示；留空则不发。 */
+    public String registerAutoMessage() { return c("register.auto-message", ""); }
+    /** 是否对未注册的基岩玩家自动注册（关闭则基岩新玩家不会自动建号）。 */
+    public boolean registerAutoEnabled() { return cfg.getBoolean("register.auto-register", true); }
+    /** 是否对已注册的基岩玩家每次进服自动登录。 */
+    public boolean registerAutoLogin() { return cfg.getBoolean("register.auto-login", true); }
 
     // ---------- TPA ----------
     public int tpaPollSeconds() { return Math.max(1, cfg.getInt("tpa.poll-seconds", 1)); }

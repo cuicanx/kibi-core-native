@@ -71,18 +71,19 @@ welcome:
   button-web: '访问官网'
   button-ok: '知道了'
 
-# ---------- 注册表单 ----------
+# ---------- 基岩玩家无感注册 ----------
+# 基岩新玩家进服后自动用随机密码注册并登录，全程无需输入、无需验证码。
+# Java 玩家的注册/验证码流程完全不受影响，仍走 AuthMe 原逻辑。
 register:
-  # 密码最小长度
-  min-password-length: 6
-  # 进服后延迟多少秒弹表单（等 AuthMe 处理完 join）
+  # 总开关见上方 features.register-form（关闭则整个注册功能停用）
+  # 未注册的基岩玩家是否自动注册（随机密码）
+  auto-register: true
+  # 已注册的基岩玩家每次进服是否自动登录
+  auto-login: true
+  # 进服后延迟多少秒执行自动注册/登录（等 AuthMe 处理完 join 事件）
   delay-seconds: 2
-  title: '注册账户'
-  label: '首次游玩请设置密码，之后将自动登录。\n密码长度至少 {min} 位。'
-  input-password: '密码'
-  input-confirm: '确认密码'
-  placeholder-password: '请输入密码'
-  placeholder-confirm: '请再次输入密码'
+  # 自动注册/登录成功后给玩家的一条提示消息；留空 '' 则不发送任何消息（完全静默）
+  auto-message: '§a欢迎来到心域物语！已为你自动创建账号并登录。'
 
 # ---------- TPA 传送请求弹窗 ----------
 tpa:
