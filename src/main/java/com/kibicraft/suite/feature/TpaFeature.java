@@ -1,11 +1,11 @@
 package com.kibicraft.suite.feature;
 
+import com.kibicraft.suite.CumulusForms;
 import com.kibicraft.suite.GeyserBridge;
 import com.kibicraft.suite.KibiSuite;
 import com.kibicraft.suite.config.Settings;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.geysermc.cumulus.form.ModalForm;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -105,13 +105,13 @@ public final class TpaFeature {
                 .replace("{sender}", senderName)
                 .replace("{verb}", verb);
         try {
-            ModalForm form = ModalForm.builder()
-                    .title(settings.theme("{title}" + settings.tpaTitle()))
-                    .content(content)
-                    .button1(settings.theme("{primary}" + settings.tpaAccept()))
-                    .button2(settings.theme("{back}" + settings.tpaDeny()))
-                    .validResultHandler(response -> {
-                        boolean accept = response.clickedButtonId() == 0;
+            Object form = CumulusForms.modal(
+                    settings.theme("{title}" + settings.tpaTitle()),
+                    content,
+                    settings.theme("{primary}" + settings.tpaAccept()),
+                    settings.theme("{back}" + settings.tpaDeny()),
+                    id -> {
+                        boolean accept = id == 0;
                         boolean done = false;
                         String method = accept ? "acceptRequest" : "cancelRequest";
                         if (manager != null) {
@@ -128,9 +128,7 @@ public final class TpaFeature {
                             Player p = plugin.getServer().getPlayer(receiver);
                             if (p != null) p.performCommand(accept ? "tpaccept" : "tpadeny");
                         }
-                    })
-                    .closedOrInvalidResultHandler(() -> { })
-                    .build();
+                    });
             GeyserBridge.sendForm(receiver, form);
         } catch (Throwable ignored) {
             synchronized (tracked) { presented.remove(req); }

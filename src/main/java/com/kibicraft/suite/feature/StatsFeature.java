@@ -1,5 +1,6 @@
 package com.kibicraft.suite.feature;
 
+import com.kibicraft.suite.CumulusForms;
 import com.kibicraft.suite.KibiSuite;
 import com.kibicraft.suite.config.Settings;
 import org.bukkit.Bukkit;
@@ -76,6 +77,14 @@ public final class StatsFeature {
         sender.sendMessage("§7PacketEvents: §f" + (plugin.isPluginPresentSafe("packetevents") ? "已安装" : "缺失"));
         sender.sendMessage("§7JustTPA: §f" + (plugin.isPluginPresentSafe("JustTPA") ? "已安装" : "缺失"));
         sender.sendMessage("§7AuthMe: §f" + (plugin.isPluginPresentSafe("AuthMe") ? "已安装" : "缺失"));
+        // 表单类加载器自检：确认 Cumulus 来自 Geyser 而非 Floodgate，避免 sendForm LinkageError
+        try {
+            Object probe = CumulusForms.simple("kibi-core 自检", "表单类加载器检查", List.of("确定"), id -> { });
+            sender.sendMessage("§7表单构造: §f" + (probe == null ? "失败"
+                    : "成功 (" + probe.getClass().getName() + " / " + probe.getClass().getClassLoader() + ")"));
+        } catch (Throwable t) {
+            sender.sendMessage("§7表单构造: §c异常 " + t);
+        }
         List<String> hosts = List.of("api.minecraftservices.com", "sessionserver.mojang.com", "textures.minecraft.net");
         sender.sendMessage("§9-- 皮肤端点 DNS --");
         for (String h : hosts) {

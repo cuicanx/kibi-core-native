@@ -48,6 +48,17 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
     private boolean geyserReady = false;
     private boolean peReady = false;
 
+    /** 调试日志：仅在 debug.enabled=true 时输出，可热重载或 /kibi-core debug 开启。 */
+    public static void debug(String message) {
+        try {
+            KibiSuite p = org.bukkit.plugin.java.JavaPlugin.getPlugin(KibiSuite.class);
+            if (p != null && p.settings != null && p.settings.debugEnabled()) {
+                p.getLogger().info("[DEBUG][kibi-core] " + message);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     public void onEnable() {
         getLogger().info("[kibi-core] 正在启用...");
@@ -97,6 +108,7 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
         }
 
         getLogger().info("§a[kibi-core] 已启用 —— 欢迎/注册/TPA/菜单/假玩家/统计 就绪");
+        debug("debug 模式=" + settings.debugEnabled() + "（/kibi-core debug on|off 可切换，改 config.yml 后 reload 亦可）");
     }
 
     @Override
@@ -152,6 +164,13 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
                     if (!sender.hasPermission("kibi.admin")) { noPerm(sender); return true; }
                     stats.diagnostics(sender);
                 }
+                case "debug" -> {
+                    if (!sender.hasPermission("kibi.admin")) { noPerm(sender); return true; }
+                    boolean on = args.length < 2 || !args[1].equalsIgnoreCase("off");
+                    settings.setDebugEnabled(on);
+                    sender.sendMessage("§a[kibi-core] 调试模式已" + (on ? "开启" : "关闭") + "，日志将写入 logs/latest.log");
+                    debug("调试模式切换为 " + on);
+                }
                 default -> sendHelp(sender);
             }
             return true;
@@ -162,7 +181,7 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (command.getName().equalsIgnoreCase("kibi-core") && args.length == 1) {
-            return java.util.Arrays.asList("reload", "stats", "diag");
+            return java.util.Arrays.asList("reload", "stats", "diag", "debug");
         }
         return List.of();
     }
@@ -174,6 +193,7 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
         sender.sendMessage("§7/" + settings.adminCommand() + " reload §8- 重载配置");
         sender.sendMessage("§7/" + settings.adminCommand() + " stats §8- 进服统计");
         sender.sendMessage("§7/" + settings.adminCommand() + " diag §8- 基岩自检");
+        sender.sendMessage("§7/" + settings.adminCommand() + " debug on|off §8- 调试日志开关");
         sender.sendMessage("§7/" + settings.menuCommand() + " §8- 打开基岩菜单");
     }
 

@@ -1,11 +1,12 @@
 package com.kibicraft.suite.feature;
 
+import com.kibicraft.suite.CumulusForms;
 import com.kibicraft.suite.GeyserBridge;
 import com.kibicraft.suite.KibiSuite;
 import com.kibicraft.suite.config.Settings;
-import org.geysermc.cumulus.form.SimpleForm;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -57,21 +58,20 @@ public final class WelcomeFeature {
 
         String qq = settings.theme("{accent}") + settings.raw("basic.qq-group", "683070626");
         try {
-            SimpleForm form = SimpleForm.builder()
-                    .title(settings.theme("{title}心域物语 §r§8· 欢迎"))
-                    .content(content.toString())
-                    .button(settings.theme("{primary}" + settings.welcomeJoin()))
-                    .button(settings.theme("{primary}" + settings.welcomeWeb()))
-                    .button(settings.theme("{secondary}" + settings.welcomeOk()))
-                    .validResultHandler(response -> {
-                        switch (response.clickedButtonId()) {
+            Object form = CumulusForms.simple(
+                    settings.theme("{title}心域物语 §r§8· 欢迎"),
+                    content.toString(),
+                    Arrays.asList(
+                            settings.theme("{primary}" + settings.welcomeJoin()),
+                            settings.theme("{primary}" + settings.welcomeWeb()),
+                            settings.theme("{secondary}" + settings.welcomeOk())),
+                    id -> {
+                        switch (id) {
                             case 0 -> GeyserBridge.message(uuid, qq);
                             case 1 -> GeyserBridge.message(uuid, settings.theme("{accent}") + settings.raw("basic.website", "https://kibi.42web.io/"));
                             default -> { }
                         }
-                    })
-                    .closedOrInvalidResultHandler(() -> { })
-                    .build();
+                    });
             GeyserBridge.sendForm(uuid, form);
         } catch (Throwable ignored) {
             shown.remove(uuid);

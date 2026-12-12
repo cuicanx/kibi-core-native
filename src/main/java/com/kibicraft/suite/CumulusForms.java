@@ -1,0 +1,111 @@
+package com.kibicraft.suite;
+
+import org.bukkit.Bukkit;
+import org.bukkit.plugin.Plugin;
+
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+
+/**
+ * Cumulus 表单的反射构造器。
+ *
+ * <p>背景：Geyser-Spigot 与 floodgate-spigot 都内嵌了 org.geysermc.cumulus.form.Form，
+ * 但两份 Class 对象不同。kibi-core 若直接 import Cumulus 类型，Bukkit 的插件类加载器
+ * 会按全局顺序把它解析到 Floodgate 那份；调用 GeyserApiBase#sendForm(UUID, Form) 时
+ * JVM 校验签名发现 Form 的 Class 对象不一致，抛 LinkageError（loader constraint violation），
+ * 表现为基岩端 TPA / 菜单 / 欢迎表单全部不弹。</p>
+ *
+ * <p>本类不持有任何 Cumulus 静态类型，所有表单类和 builder 方法都从 Geyser 的类加载器
+ * 显式加载，因此构造出来的 Form 与 GeyserApiBase#sendForm 签名中的 Form 是同一个 Class。</p>
+ */
+public final class CumulusForms {
+    private CumulusForms() {}
+
+    private static ClassLoader geyserLoader() {
+        Plugin geyser = Bukkit.getPluginManager().getPlugin("Geyser-Spigot");
+        if (geyser != null) return geyser.getClass().getClassLoader();
+        return CumulusForms.class.getClassLoader();
+    }
+
+    private static Class<?> cumulus(String name) throws ClassNotFoundException {
+        return Class.forName("org.geysermc.cumulus." + name, true, geyserLoader());
+    }
+
+    /** 构造 SimpleForm（按钮点击回调参数是按钮下标）。返回 null 表示构造失败。 */
+    public static Object simple(String title, String content, List<String> buttons, IntConsumer onClick) {
+        try {
+            Class<?> simple = cumulus("form.SimpleForm");
+            KibiSuite.debug("构造 SimpleForm，Geyser loader=" + geyserLoader()
+                    + "，Form loader=" + simple.getClassLoader() + "，按钮数=" + (buttons == null ? 0 : buttons.size()));
+            Object builder = simple.getMethod("builder").invoke(null);
+            call(builder, "title", String.class, title);
+            call(builder, "content", String.class, content);
+            if (buttons != null) {
+                for (String label : buttons) call(builder, "button", String.class, label);
+            }
+            attach(builder, onClick);
+            Object form = call(builder, "build");
+            KibiSuite.debug("SimpleForm 构造完成: " + form.getClass().getName() + " loader=" + form.getClass().getClassLoader());
+            return form;
+        } catch (Throwable t) {
+            Bukkit.getLogger().warning("[kibi-core][表单] 构造 SimpleForm 失败: " + t);
+            return null;
+        }
+    }
+
+    /** 构造 ModalForm（0=button1，1=button2）。 */
+    public static Object modal(String title, String content, String button1, String button2, IntConsumer onClick) {
+        try {
+            Class<?> modal = cumulus("form.ModalForm");
+            KibiSuite.debug("构造 ModalForm，Geyser loader=" + geyserLoader()
+                    + "，Form loader=" + modal.getClassLoader());
+            Object builder = modal.getMethod("builder").invoke(null);
+            call(builder, "title", String.class, title);
+            call(builder, "content", String.class, content);
+            call(builder, "button1", String.class, button1);
+            call(builder, "button2", String.class, button2);
+            attach(builder, onClick);
+            Object form = call(builder, "build");
+            KibiSuite.debug("ModalForm 构造完成: " + form.getClass().getName() + " loader=" + form.getClass().getClassLoader());
+            return form;
+        } catch (Throwable t) {
+            Bukkit.getLogger().warning("[kibi-core][表单] 构造 ModalForm 失败: " + t);
+            return null;
+        }
+    }
+
+    /**
+     * 挂上结果处理器。这里只用 JDK 的 Consumer/Runnable 接口，不出现任何 Cumulus 类型，
+     * 因此回调对象不会因为类加载器差异被拒绝。
+     */
+    private static void attach(Object builder, IntConsumer onClick) throws Exception {
+        Consumer<Object> handler = response -> {
+            int id = -1;
+            try {
+                Object r = response;
+                id = (Integer) r.getClass().getMethod("clickedButtonId").invoke(r);
+            } catch (Throwable t) {
+                Bukkit.getLogger().warning("[kibi-core][表单] 读取按钮结果失败: " + t);
+            }
+            try {
+                if (onClick != null) onClick.accept(id);
+            } catch (Throwable t) {
+                Bukkit.getLogger().warning("[kibi-core][表单] 按钮回调异常: " + t);
+            }
+        };
+        call(builder, "validResultHandler", Consumer.class, handler);
+        call(builder, "closedOrInvalidResultHandler", Runnable.class, (Runnable) () -> { });
+    }
+
+    private static Object call(Object target, String name, Class<?> param, Object arg) throws Exception {
+        Method m = target.getClass().getMethod(name, param);
+        return m.invoke(target, arg);
+    }
+
+    private static Object call(Object target, String name) throws Exception {
+        Method m = target.getClass().getMethod(name);
+        return m.invoke(target);
+    }
+}

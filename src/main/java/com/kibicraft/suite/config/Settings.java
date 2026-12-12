@@ -71,6 +71,13 @@ public final class Settings {
     public boolean statsEnabled() { return cfg.getBoolean("features.stats", true); }
     public boolean diagnosticsEnabled() { return cfg.getBoolean("features.diagnostics", true); }
 
+    /** 调试模式：可用 /kibi-core debug 切换，也可在 config.yml 打开后热重载插件生效。 */
+    public boolean debugEnabled() { return cfg.getBoolean("debug.enabled", false); }
+    public void setDebugEnabled(boolean on) {
+        cfg.set("debug.enabled", on);
+        plugin.saveConfig();
+    }
+
     // ---------- 命令 ----------
     public String menuCommand() { return c("commands.menu", "gmenu"); }
     public String adminCommand() { return c("commands.admin", "kibi-core"); }

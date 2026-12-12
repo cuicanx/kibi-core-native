@@ -141,3 +141,9 @@ commands:
   menu: gmenu
   # 插件管理命令名（与插件同名；/kibi-core reload 一次重载所有功能）
   admin: kibi-core
+
+# ---------- 调试 ----------
+debug:
+  # 开启后记录表单类加载器、sendForm 匹配过程等详细信息到 logs/latest.log。
+  # 可用 /kibi-core debug on|off 即时切换；也可改这里再用 /kibi-core reload 或热重载插件生效。
+  enabled: false

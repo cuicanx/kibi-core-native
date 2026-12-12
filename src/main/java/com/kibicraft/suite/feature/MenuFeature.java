@@ -1,12 +1,12 @@
 package com.kibicraft.suite.feature;
 
+import com.kibicraft.suite.CumulusForms;
 import com.kibicraft.suite.GeyserBridge;
 import com.kibicraft.suite.KibiSuite;
 import com.kibicraft.suite.config.Settings;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
-import org.geysermc.cumulus.form.SimpleForm;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,24 +81,20 @@ public final class MenuFeature {
         String content = settings.theme(m.getString("main.content", "{text}选择一个分类："));
         String back = settings.theme(m.getString("main.back-button", "{back}返回上一级"));
 
-        SimpleForm.Builder b = SimpleForm.builder().title(title).content(content);
-        for (Cat cat : categories) b.button(settings.theme(cat.title));
-        b.button(back);
-        b.validResultHandler(response -> {
-            int i = response.clickedButtonId();
+        List<String> buttons = new ArrayList<>();
+        for (Cat cat : categories) buttons.add(settings.theme(cat.title));
+        buttons.add(back);
+        Object form = CumulusForms.simple(title, content, buttons, i -> {
             if (i >= 0 && i < categories.size()) showCategory(uuid, categories.get(i), back);
-        }).closedOrInvalidResultHandler(() -> { });
-        GeyserBridge.sendForm(uuid, b.build());
+        });
+        GeyserBridge.sendForm(uuid, form);
     }
 
     private void showCategory(UUID uuid, Cat cat, String back) {
-        SimpleForm.Builder b = SimpleForm.builder()
-                .title(settings.theme(cat.title))
-                .content(settings.theme(cat.content));
-        for (String[] item : cat.items) b.button(settings.theme(item[0]));
-        b.button(back);
-        b.validResultHandler(response -> {
-            int i = response.clickedButtonId();
+        List<String> buttons = new ArrayList<>();
+        for (String[] item : cat.items) buttons.add(settings.theme(item[0]));
+        buttons.add(back);
+        Object form = CumulusForms.simple(settings.theme(cat.title), settings.theme(cat.content), buttons, i -> {
             if (i < 0) return;
             if (i == cat.items.size()) { showMain(uuid); return; } // 返回
             if (i < cat.items.size()) {
@@ -111,7 +107,7 @@ public final class MenuFeature {
                     }
                 }
             }
-        }).closedOrInvalidResultHandler(() -> { });
-        GeyserBridge.sendForm(uuid, b.build());
+        });
+        GeyserBridge.sendForm(uuid, form);
     }
 }
