@@ -9,12 +9,14 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPl
 import com.kibicraft.suite.KibiSuite;
 import com.kibicraft.suite.config.Settings;
 import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
+import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -106,11 +108,50 @@ public final class FakePlayersFeature implements Listener {
     @EventHandler
     public void onPing(PaperServerListPingEvent event) {
         if (!settings.fakePlayersEnabled() || !settings.fakeShowList()) return;
-        if (activeFakeNames.isEmpty()) refresh();
-        event.setNumPlayers(Bukkit.getOnlinePlayers().size() + activeFakeNames.size());
-        for (String name : activeFakeNames) {
-            UUID uuid = UUID.nameUUIDFromBytes(name.getBytes());
-            event.getPlayerSample().add(Bukkit.createProfile(uuid, name));
+        // 服务器列表是"高危"路径：任何异常都会导致客户端拿不到完整 MOTD/人数，故整体兜底。
+        try {
+            if (activeFakeNames.isEmpty()) refresh();
+            int added = 0;
+            for (String name : activeFakeNames) {
+                PlayerProfile profile = buildProfile(name);
+                if (profile == null) continue;
+                event.getPlayerSample().add(profile);
+                added++;
+            }
+            event.setNumPlayers(Bukkit.getOnlinePlayers().size() + added);
+        } catch (Throwable t) {
+            plugin.getLogger().warning("[假玩家] 服务器列表注入失败（不影响玩家进服）：" + t);
         }
+    }
+
+    /**
+     * 26.x 起 {@code Bukkit.createProfile(UUID,String)} 会校验名字字符（仅允许 [A-Za-z0-9_]），
+     * 装饰性假人名（如 "[ 管理员 ] EnwnrEye"）会抛 IllegalArgumentException。
+     * 优先用 Paper 的 {@code createProfileExact}（跳过校验、保留展示名），失败再退回清洗后的合法名。
+     */
+    private static PlayerProfile buildProfile(String name) {
+        UUID uuid = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
+        try {
+            return Bukkit.createProfileExact(uuid, name);
+        } catch (Throwable ignored) { }
+        String safe = sanitizeName(name);
+        if (safe == null) return null;
+        try {
+            return Bukkit.createProfile(uuid, safe);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** 把装饰性名字清洗成 Mojang 合法名（只留字母/数字/下划线，最长 16 位）；无可留字符时返回 null。 */
+    private static String sanitizeName(String raw) {
+        StringBuilder sb = new StringBuilder(16);
+        for (int i = 0; i < raw.length() && sb.length() < 16; i++) {
+            char c = raw.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') {
+                sb.append(c);
+            }
+        }
+        return sb.length() == 0 ? null : sb.toString();
     }
 }
