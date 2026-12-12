@@ -35,6 +35,15 @@ public final class CumulusForms {
 
     /** 构造 SimpleForm（按钮点击回调参数是按钮下标）。返回 null 表示构造失败。 */
     public static Object simple(String title, String content, List<String> buttons, IntConsumer onClick) {
+        return simple(title, content, buttons, null, onClick);
+    }
+
+    /**
+     * 带图标的 SimpleForm。icons 与 buttons 下标一一对应；单项可为 null / 空串（无图标），
+     * 或写成 {@code PATH:textures/items/compass} / {@code URL:https://...}。
+     */
+    public static Object simple(String title, String content, List<String> buttons,
+                                List<String> icons, IntConsumer onClick) {
         try {
             Class<?> simple = cumulus("form.SimpleForm");
             KibiSuite.debug("构造 SimpleForm，Geyser loader=" + geyserLoader()
@@ -43,14 +52,17 @@ public final class CumulusForms {
             call(builder, "title", String.class, title);
             call(builder, "content", String.class, content);
             if (buttons != null) {
-                for (String label : buttons) call(builder, "button", String.class, label);
+                for (int i = 0; i < buttons.size(); i++) {
+                    String icon = icons == null || i >= icons.size() ? null : icons.get(i);
+                    addButton(builder, buttons.get(i), icon);
+                }
             }
             attach(builder, onClick);
             Object form = call(builder, "build");
             KibiSuite.debug("SimpleForm 构造完成: " + form.getClass().getName() + " loader=" + form.getClass().getClassLoader());
             return form;
         } catch (Throwable t) {
-            Bukkit.getLogger().warning("[kibi-core][表单] 构造 SimpleForm 失败: " + t);
+            KibiSuite.error("[表单] 构造 SimpleForm 失败", t);
             return null;
         }
     }
@@ -71,9 +83,35 @@ public final class CumulusForms {
             KibiSuite.debug("ModalForm 构造完成: " + form.getClass().getName() + " loader=" + form.getClass().getClassLoader());
             return form;
         } catch (Throwable t) {
-            Bukkit.getLogger().warning("[kibi-core][表单] 构造 ModalForm 失败: " + t);
+            KibiSuite.error("[表单] 构造 ModalForm 失败", t);
             return null;
         }
+    }
+
+    /** 给按钮加图标；图标串格式 PATH:资源包路径 或 URL:图片地址。 */
+    private static void addButton(Object builder, String label, String icon) throws Exception {
+        if (icon == null || icon.isBlank()) {
+            call(builder, "button", String.class, label);
+            return;
+        }
+        String type = "PATH";
+        String data = icon;
+        int colon = icon.indexOf(':');
+        if (colon > 0) {
+            String head = icon.substring(0, colon).toUpperCase();
+            if (head.equals("PATH") || head.equals("URL")) {
+                type = head;
+                data = icon.substring(colon + 1);
+            }
+        }
+        if (data.isBlank()) {
+            call(builder, "button", String.class, label);
+            return;
+        }
+        Class<?> enumType = cumulus("util.FormImage$Type");
+        Object enumValue = enumType.getMethod("valueOf", String.class).invoke(null, type);
+        call(builder, "button", String.class, enumType, String.class, label, enumValue, data);
+        KibiSuite.debug("按钮图标: " + label + " -> " + type + ":" + data);
     }
 
     /**
@@ -87,12 +125,12 @@ public final class CumulusForms {
                 Object r = response;
                 id = (Integer) r.getClass().getMethod("clickedButtonId").invoke(r);
             } catch (Throwable t) {
-                Bukkit.getLogger().warning("[kibi-core][表单] 读取按钮结果失败: " + t);
+                KibiSuite.warn("[表单] 读取按钮结果失败: " + t);
             }
             try {
                 if (onClick != null) onClick.accept(id);
             } catch (Throwable t) {
-                Bukkit.getLogger().warning("[kibi-core][表单] 按钮回调异常: " + t);
+                KibiSuite.warn("[表单] 按钮回调异常: " + t);
             }
         };
         call(builder, "validResultHandler", Consumer.class, handler);
@@ -102,6 +140,12 @@ public final class CumulusForms {
     private static Object call(Object target, String name, Class<?> param, Object arg) throws Exception {
         Method m = target.getClass().getMethod(name, param);
         return m.invoke(target, arg);
+    }
+
+    private static Object call(Object target, String name, Class<?> p1, Class<?> p2, Class<?> p3,
+                               Object a1, Object a2, Object a3) throws Exception {
+        Method m = target.getClass().getMethod(name, p1, p2, p3);
+        return m.invoke(target, a1, a2, a3);
     }
 
     private static Object call(Object target, String name) throws Exception {

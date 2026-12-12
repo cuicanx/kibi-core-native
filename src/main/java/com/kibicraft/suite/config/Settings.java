@@ -32,13 +32,15 @@ public final class Settings {
 
     private void rebuildTokens() {
         tokens.clear();
-        tokens.put("title", c("theme.title", "§9§l"));
-        tokens.put("accent", c("theme.accent", "§b"));
-        tokens.put("text", c("theme.text", "§7"));
-        tokens.put("highlight", c("theme.highlight", "§f"));
-        tokens.put("primary", c("theme.primary", "§a§l"));
-        tokens.put("secondary", c("theme.secondary", "§8§l"));
-        tokens.put("back", c("theme.back", "§c§l"));
+        // 基岩表单默认白底：高对比模式把浅色系压暗，避免灰/蓝文字看不清。
+        boolean contrast = cfg.getBoolean("theme.contrast-mode", true);
+        tokens.put("title", darken(c("theme.title", "§9§l"), contrast));
+        tokens.put("accent", darken(c("theme.accent", "§b"), contrast));
+        tokens.put("text", darken(c("theme.text", "§7"), contrast));
+        tokens.put("highlight", darken(c("theme.highlight", "§f"), contrast));
+        tokens.put("primary", darken(c("theme.primary", "§a§l"), contrast));
+        tokens.put("secondary", darken(c("theme.secondary", "§8§l"), contrast));
+        tokens.put("back", darken(c("theme.back", "§c§l"), contrast));
         tokens.put("server", c("basic.server-name", "心域物语"));
         tokens.put("qq", c("basic.qq-group", "683070626"));
         tokens.put("url", c("basic.website", "https://kibi.42web.io/"));
@@ -52,6 +54,13 @@ public final class Settings {
             out = out.replace("{" + e.getKey() + "}", e.getValue());
         }
         return out.replace("&", "§").replace("\\n", "\n");
+    }
+
+    /** 把白底上偏浅的颜色压暗：§b→§1、§7→§8、§f→§0、§a→§2。 */
+    private static String darken(String s, boolean enabled) {
+        if (!enabled || s == null) return s;
+        return s.replace("§b", "§1").replace("§7", "§8")
+                .replace("§f", "§0").replace("§a", "§2");
     }
 
     private String c(String path, String def) {
@@ -118,6 +127,48 @@ public final class Settings {
     public boolean fakeShowTab() { return cfg.getBoolean("fake-players.show-in-tab", true); }
     public boolean fakeShowList() { return cfg.getBoolean("fake-players.show-in-server-list", true); }
     public List<String> fakeNames() { return cfg.getStringList("fake-players.random-names"); }
+
+    // ---------- 表单显示 ----------
+    public boolean formIconsEnabled() { return cfg.getBoolean("menu-form.icons-enabled", true); }
+    public String formIconType() {
+        String t = c("menu-form.icon-type", "PATH").toUpperCase();
+        return (t.equals("URL") ? "URL" : "PATH");
+    }
+    public String defaultCategoryIcon(String key) {
+        return c("menu-form.default-icons." + key, c("menu-form.default-icons._fallback", ""));
+    }
+
+    // ---------- TPA 拒绝文案 ----------
+    public String tpaDenySenderMessage() {
+        return c("tpa.deny-sender-message", "{receiver} 拒绝了你的传送请求");
+    }
+    public String tpaDenyReceiverMessage() {
+        return c("tpa.deny-receiver-message", "你拒绝了 {sender} 的传送请求");
+    }
+
+    // ---------- 菜单时钟（接管 GiveClock） ----------
+    public boolean clockEnabled() { return cfg.getBoolean("menu-clock.enabled", true); }
+    public boolean clockGiveOnJoin() { return cfg.getBoolean("menu-clock.give-on-join", true); }
+    public String clockMaterial() { return c("menu-clock.item.material", "CLOCK").toUpperCase(); }
+    public String clockName() { return c("menu-clock.item.name", "§r菜单"); }
+    public List<String> clockLore() { return cfg.getStringList("menu-clock.item.lore"); }
+    public String clockJavaCommand() { return c("menu-clock.java-command", "cd"); }
+    public String clockDefaultType() {
+        String t = c("menu-clock.default-type", "ask").toLowerCase();
+        return (t.equals("java") || t.equals("bedrock")) ? t : "ask";
+    }
+    public boolean clockRememberChoice() { return cfg.getBoolean("menu-clock.remember-choice", true); }
+    public String clockTitle() { return c("menu-clock.form.title", "{title}选择菜单类型"); }
+    public String clockContent() { return c("menu-clock.form.content", "{text}选择你要打开的菜单类型"); }
+    public String clockButtonJava() { return c("menu-clock.form.button-java", "Java 版菜单"); }
+    public String clockButtonBedrock() { return c("menu-clock.form.button-bedrock", "基岩原生菜单"); }
+    public String clockButtonDefault() { return c("menu-clock.form.button-default", "设置默认菜单类型"); }
+    public String clockDefaultTitle() { return c("menu-clock.form.default-title", "{title}设置默认菜单"); }
+    public String clockDefaultContent() { return c("menu-clock.form.default-content", "{text}此后使用菜单物品将不再询问"); }
+    public String clockButtonAsk() { return c("menu-clock.form.button-ask", "每次询问"); }
+    public String clockChoiceMessage() { return c("menu-clock.form.choice-message", "{accent}已保存默认菜单类型：{text}{type}"); }
+    public String clockJoinMessage() { return c("menu-clock.join-message", "{accent}[菜单] 你获得了一个菜单时钟!"); }
+    public String clockFullMessage() { return c("menu-clock.full-message", "{back}[菜单] 背包已满，请腾出空间后重新登录"); }
 
     // ---------- 菜单 ----------
     public FileConfiguration menus() { return menus; }

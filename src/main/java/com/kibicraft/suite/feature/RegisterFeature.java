@@ -46,17 +46,17 @@ public final class RegisterFeature {
     public void offer(UUID uuid) {
         if (uuid == null) return;
         if (!isBedrock(uuid)) {
-            plugin.getLogger().info("[注册] " + uuid + " 非基岩，跳过");
+            KibiSuite.debug("[注册] " + uuid + " 非基岩，跳过");
             return;
         }
         Player player = plugin.getServer().getPlayer(uuid);
         if (player == null) {
-            plugin.getLogger().warning("[注册] " + uuid + " 玩家不在线，跳过");
+            KibiSuite.warn("[注册] " + uuid + " 玩家不在线，跳过");
             return;
         }
         Object authme = authmeApi();
         if (authme == null) {
-            plugin.getLogger().warning("[注册] AuthMeApi 未找到，跳过");
+            KibiSuite.warn("[注册] AuthMeApi 未找到，跳过");
             return;
         }
 
@@ -66,23 +66,23 @@ public final class RegisterFeature {
         // 已注册：按配置决定是否每次进服自动登录
         if (registered) {
             if (!settings.registerAutoLogin()) {
-                plugin.getLogger().info("[注册] " + player.getName() + " 已注册，自动登录开关关闭，跳过");
+                KibiSuite.debug("[注册] " + player.getName() + " 已注册，自动登录开关关闭，跳过");
                 return;
             }
             boolean authed = Boolean.TRUE.equals(
                     callBoolObj(authme, "isAuthenticated", new Class<?>[]{Player.class}, player));
             if (!authed) {
                 boolean ok = callVoidOk(authme, "forceLogin", new Class<?>[]{Player.class}, player);
-                plugin.getLogger().info("[注册] " + player.getName() + " 已注册，自动登录=" + ok);
+                KibiSuite.debug("[注册] " + player.getName() + " 已注册，自动登录=" + ok);
             } else {
-                plugin.getLogger().info("[注册] " + player.getName() + " 已注册且已登录，跳过");
+                KibiSuite.debug("[注册] " + player.getName() + " 已注册且已登录，跳过");
             }
             return;
         }
 
         // 未注册：按配置决定是否随机密码自动注册
         if (!settings.registerAutoEnabled()) {
-            plugin.getLogger().info("[注册] " + player.getName() + " 未注册，但自动注册开关关闭，跳过");
+            KibiSuite.debug("[注册] " + player.getName() + " 未注册，但自动注册开关关闭，跳过");
             return;
         }
         autoRegister(uuid, player, authme);
@@ -94,7 +94,7 @@ public final class RegisterFeature {
             // 用「大小写字母+数字」组合，确保满足任何密码强度规则；玩家永远走自动登录，无需记忆。
             int len = settings.registerPasswordLength();
             String pw = randomPassword(len);
-            plugin.getLogger().info("[注册] 基岩新玩家 " + player.getName() + " 自动注册中（随机密码 " + len + " 位）");
+            KibiSuite.debug("[注册] 基岩新玩家 " + player.getName() + " 自动注册中（随机密码 " + len + " 位）");
 
             // API_REGISTRATION 路径，绕过 captcha
             boolean invoked = callVoidOk(authme, "forceRegister",
@@ -107,13 +107,13 @@ public final class RegisterFeature {
             // 注意：AuthMe 注册是异步落库，此处立即查 isRegistered 会误报 false，
             // 故不以同步查库作为成功判据，改为延迟 1 秒异步复核（仅日志提示）。
             if (!invoked) {
-                plugin.getLogger().warning("[注册] " + player.getName() + " forceRegister 调用失败");
+                KibiSuite.warn("[注册] " + player.getName() + " forceRegister 调用失败");
                 return;
             }
 
             boolean logged = callVoidOk(authme, "forceLogin",
                     new Class<?>[]{Player.class}, player);
-            plugin.getLogger().info("[注册] " + player.getName() + " 自动注册成功，自动登录=" + logged);
+            KibiSuite.debug("[注册] " + player.getName() + " 自动注册成功，自动登录=" + logged);
 
             // 延迟复核是否真正落库（仅诊断，不影响主流程）
             final Object api = authme;
@@ -121,7 +121,7 @@ public final class RegisterFeature {
             plugin.getServer().getScheduler().runTaskLaterAsynchronously(plugin, () -> {
                 boolean inDb = Boolean.TRUE.equals(
                         callBoolObj(api, "isRegistered", new Class<?>[]{String.class}, pname));
-                plugin.getLogger().info("[注册] 复核 " + pname + " 落库=" + inDb);
+                KibiSuite.debug("[注册] 复核 " + pname + " 落库=" + inDb);
             }, 20L);
 
             String msg = settings.registerAutoMessage();
@@ -129,7 +129,7 @@ public final class RegisterFeature {
                 GeyserBridge.message(uuid, msg);
             }
         } catch (Throwable t) {
-            plugin.getLogger().warning("[注册] 自动注册异常: " + t);
+            KibiSuite.error("[注册] 自动注册异常", t);
         }
     }
 

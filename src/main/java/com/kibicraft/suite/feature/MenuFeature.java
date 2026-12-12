@@ -14,16 +14,16 @@ import java.util.UUID;
 
 /**
  * /gmenu 基岩表单菜单（迁移自旧 GMENU + TrMenu，配置在 menus.yml）。
- * 原生 Brigadier 命令 + 直接调 GeyserApi.sendForm —— 修复旧版 /gmenu 不弹窗。
+ * 按钮图标与高对比配色由 config.yml 的 menu-form / theme.contrast-mode 控制。
  */
 public final class MenuFeature {
     private final KibiSuite plugin;
     private final Settings settings;
 
-    /** 一个分类：标题 + 内容 + 按钮列表（label, command） */
+    /** 一个分类：标题 + 内容 + 按钮列表（label, command, icon） */
     private static final class Cat {
-        String key, title, content;
-        final List<String[]> items = new ArrayList<>(); // {label, command}
+        String key, title, content, icon;
+        final List<String[]> items = new ArrayList<>();
     }
 
     private final List<Cat> categories = new ArrayList<>();
@@ -49,6 +49,7 @@ public final class MenuFeature {
             cat.key = key;
             cat.title = sec.getString("title", key);
             cat.content = sec.getString("content", "");
+            cat.icon = iconValue(sec.getString("icon", ""), key);
             List<?> raw = sec.getList("items");
             if (raw != null) {
                 for (Object o : raw) {
@@ -59,15 +60,29 @@ public final class MenuFeature {
                     if (en != null && !Boolean.parseBoolean(String.valueOf(en))) continue;
                     String label = String.valueOf(map.getOrDefault("label", "按钮"));
                     String command = String.valueOf(map.getOrDefault("command", ""));
-                    cat.items.add(new String[]{label, command});
+                    String icon = iconValue(String.valueOf(map.getOrDefault("icon", "")), "");
+                    cat.items.add(new String[]{label, command, icon});
                 }
             }
             categories.add(cat);
         }
     }
 
+    /** 没写图标时按分类 key 用默认图标；仍为空则不显示图标。 */
+    private String iconValue(String raw, String categoryKey) {
+        if (raw != null && !raw.isBlank() && !raw.equalsIgnoreCase("none")) {
+            String v = raw;
+            if (!v.contains(":")) v = settings.formIconType() + ":" + v;
+            return v;
+        }
+        if (categoryKey == null || categoryKey.isEmpty()) return "";
+        String def = settings.defaultCategoryIcon(categoryKey);
+        if (def == null || def.isBlank()) return "";
+        return def.contains(":") ? def : settings.formIconType() + ":" + def;
+    }
+
     public void open(Player player) {
-        plugin.getLogger().info("[菜单] open 被触发: " + player.getName() + " (" + player.getUniqueId() + ")");
+        KibiSuite.debug("[菜单] open 被触发: " + player.getName() + " (" + player.getUniqueId() + ")");
         if (!settings.menuEnabled()) {
             player.sendMessage("§c菜单功能已在配置中关闭。");
             return;
@@ -80,11 +95,17 @@ public final class MenuFeature {
         String title = settings.theme(m.getString("main.title", "{title}心域物语 · 菜单"));
         String content = settings.theme(m.getString("main.content", "{text}选择一个分类："));
         String back = settings.theme(m.getString("main.back-button", "{back}返回上一级"));
+        String backIcon = iconValue(m.getString("main.back-icon", ""), "back");
 
         List<String> buttons = new ArrayList<>();
-        for (Cat cat : categories) buttons.add(settings.theme(cat.title));
+        List<String> icons = new ArrayList<>();
+        for (Cat cat : categories) {
+            buttons.add(settings.theme(cat.title));
+            icons.add(settings.formIconsEnabled() ? cat.icon : "");
+        }
         buttons.add(back);
-        Object form = CumulusForms.simple(title, content, buttons, i -> {
+        icons.add(settings.formIconsEnabled() ? backIcon : "");
+        Object form = CumulusForms.simple(title, content, buttons, icons, i -> {
             if (i >= 0 && i < categories.size()) showCategory(uuid, categories.get(i), back);
         });
         GeyserBridge.sendForm(uuid, form);
@@ -92,9 +113,14 @@ public final class MenuFeature {
 
     private void showCategory(UUID uuid, Cat cat, String back) {
         List<String> buttons = new ArrayList<>();
-        for (String[] item : cat.items) buttons.add(settings.theme(item[0]));
+        List<String> icons = new ArrayList<>();
+        for (String[] item : cat.items) {
+            buttons.add(settings.theme(item[0]));
+            icons.add(settings.formIconsEnabled() ? item[2] : "");
+        }
         buttons.add(back);
-        Object form = CumulusForms.simple(settings.theme(cat.title), settings.theme(cat.content), buttons, i -> {
+        icons.add(settings.formIconsEnabled() ? iconValue("", "back") : "");
+        Object form = CumulusForms.simple(settings.theme(cat.title), settings.theme(cat.content), buttons, icons, i -> {
             if (i < 0) return;
             if (i == cat.items.size()) { showMain(uuid); return; } // 返回
             if (i < cat.items.size()) {

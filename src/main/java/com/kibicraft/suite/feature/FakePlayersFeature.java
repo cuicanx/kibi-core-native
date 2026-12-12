@@ -120,7 +120,7 @@ public final class FakePlayersFeature implements Listener {
             }
             event.setNumPlayers(Bukkit.getOnlinePlayers().size() + added);
         } catch (Throwable t) {
-            plugin.getLogger().warning("[假玩家] 服务器列表注入失败（不影响玩家进服）：" + t);
+            KibiSuite.error("[假玩家] 服务器列表注入失败（不影响玩家进服）", t);
         }
     }
 

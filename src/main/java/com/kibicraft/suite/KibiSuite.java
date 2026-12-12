@@ -42,6 +42,7 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
     private RegisterFeature register;
     private TpaFeature tpa;
     private MenuFeature menu;
+    private MenuClockFeature menuClock;
     private FakePlayersFeature fakePlayers;
     private StatsFeature stats;
 
@@ -59,24 +60,44 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
         }
     }
 
+    /** 常规警告：始终简要输出；详细堆栈只在 debug 模式输出。 */
+    public static void warn(String message) {
+        try {
+            KibiSuite p = org.bukkit.plugin.java.JavaPlugin.getPlugin(KibiSuite.class);
+            if (p != null) p.getLogger().warning("[kibi-core] " + message);
+            else Bukkit.getLogger().warning("[kibi-core] " + message);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 错误：一行摘要始终输出；完整堆栈仅 debug 模式。 */
+    public static void error(String context, Throwable t) {
+        String brief = context + "：" + (t == null ? "未知错误" : t.getClass().getSimpleName()
+                + (t.getMessage() == null ? "" : ": " + t.getMessage()));
+        warn(brief);
+        if (t != null) debug("详细堆栈 " + context + ": " + java.util.Arrays.toString(t.getStackTrace()));
+    }
+
     @Override
     public void onEnable() {
-        getLogger().info("[kibi-core] 正在启用...");
+        KibiSuite.debug("[kibi-core] 正在启用...");
         saveDefaultConfig();
-        saveResource("menus.yml", false);
+        // 已存在时不调用 saveResource，避免 Paper 打印 "Could not save menus.yml" 噪音
+        if (!new java.io.File(getDataFolder(), "menus.yml").exists()) saveResource("menus.yml", false);
         settings = new Settings(this);
         // worker 线程按需创建：仅当 PacketEvents 延迟加载探测确有必要才 new，避免空转常驻线程。
         // 见下方 packetevents 软依赖分支中的 ensureWorker()。
 
         geyserReady = isPluginPresent("Geyser-Spigot");
         peReady = isPluginPresent("packetevents");
-        getLogger().info("[kibi-core] Geyser=" + (geyserReady ? "就绪" : "缺失")
+        KibiSuite.debug("[kibi-core] Geyser=" + (geyserReady ? "就绪" : "缺失")
                 + " / PacketEvents=" + (peReady ? "就绪" : "缺失"));
 
         welcome = new WelcomeFeature(this, settings);
         register = new RegisterFeature(this, settings);
         tpa = new TpaFeature(this, settings);
         menu = new MenuFeature(this, settings);
+        menuClock = new MenuClockFeature(this, settings);
         fakePlayers = new FakePlayersFeature(this, settings);
         stats = new StatsFeature(this, settings);
 
@@ -84,6 +105,7 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
 
         // 启动 TPA 轮询（内部检查开关）
         tpa.start();
+        menuClock.start();
 
         registerCommands();
 
@@ -118,6 +140,7 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
             if (welcome != null) welcome.stop();
             if (register != null) register.stop();
             if (stats != null) stats.stop();
+            if (menuClock != null) menuClock.stop();
             if (fakePlayers != null) fakePlayers.stop();
             if (worker != null) worker.shutdownNow();
         } catch (Throwable ignored) {
@@ -203,6 +226,7 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
         register.reload();
         tpa.reload();
         menu.reload();
+        menuClock.reload();
         fakePlayers.reload();
         stats.reload();
     }

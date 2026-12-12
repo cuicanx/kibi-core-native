@@ -34,6 +34,23 @@ theme:
   secondary: '§8§l'
   # 返回按钮
   back: '§c§l'
+  # 基岩表单多为白底：开启后自动把浅色压暗（§b→§1、§7→§8、§f→§0、§a→§2），提升对比度
+  contrast-mode: true
+
+# ---------- 基岩表单外观 ----------
+menu-form:
+  # 按钮图标总开关
+  icons-enabled: true
+  # 未显式写类型时使用的图标类型：PATH=资源包路径，URL=图片链接
+  icon-type: PATH
+  # 分类按钮默认图标（可在 menus.yml 每个分类/按钮上用 icon 覆盖，写 none 表示不要图标）
+  default-icons:
+    teleport: 'textures/items/compass'
+    function: 'textures/items/clock'
+    toolbox: 'textures/items/crafting_table'
+    personal: 'textures/items/player_head'
+    back: 'textures/items/arrow'
+    _fallback: ''
 
 # ---------- 功能总开关 ----------
 features:
@@ -101,6 +118,40 @@ tpa:
   verb-to: '请求传送到他身边'
   button-accept: '接受'
   button-deny: '拒绝'
+  # 表单点「拒绝」后发给请求者的消息（JustTPA 默认会发未翻译的 messages.request.canceled）
+  deny-sender-message: '{receiver} 拒绝了你的传送请求'
+  # 发给被请求者（点拒绝的人）的消息；留空则不发
+  deny-receiver-message: '你拒绝了 {sender} 的传送请求'
+
+# ---------- 菜单时钟（接管 GiveClock） ----------
+menu-clock:
+  enabled: true
+  # 进服自动补发菜单时钟（删除 GiveClock 后由本插件负责）
+  give-on-join: true
+  # 存量物品识别：材质 + 显示名 / lore；只需含「右键打开菜单」即可识别老物品
+  item:
+    material: CLOCK
+    name: '§r菜单'
+    lore:
+      - '拿在手上右键打开菜单'
+  # Java 玩家右键打开的菜单命令（对应 TrMenu main.yml 的 Bindings.Commands）
+  java-command: 'cd'
+  # 基岩玩家首次右键时的默认行为：ask=每次询问，java / bedrock=直接使用该类型
+  default-type: ask
+  # 是否记住基岩玩家的选择（写入 menu-preferences.yml）
+  remember-choice: true
+  form:
+    title: '{title}选择菜单类型'
+    content: '{text}选择你要打开的菜单类型'
+    button-java: 'Java 版菜单'
+    button-bedrock: '基岩原生菜单'
+    button-default: '设置默认菜单类型'
+    default-title: '{title}设置默认菜单'
+    default-content: '{text}此后使用菜单物品将不再询问'
+    button-ask: '每次询问'
+    choice-message: '{accent}已保存默认菜单类型：{text}{type}'
+  join-message: '{accent}[菜单] 你获得了一个菜单时钟!'
+  full-message: '{back}[菜单] 背包已满，请腾出空间后重新登录'
 
 # ---------- 假玩家 ----------
 fake-players:

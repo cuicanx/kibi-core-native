@@ -8,6 +8,7 @@
 main:
   title: '{title}心域物语 §r§8· 菜单'
   content: '{text}选择一个分类：'
+  back-icon: 'textures/items/arrow'
   # 返回按钮文字
   back-button: '{back}返回上一级'
 
@@ -18,24 +19,31 @@ categories:
     enabled: true
     title: '{title}传送'
     content: '{text}选择传送功能：'
+    icon: 'textures/items/compass'
     items:
       - label: '{accent}随机传送'
         command: 'rtp'
+        icon: 'textures/items/compass'
         enabled: true
       - label: '{accent}传送锚点 /warp'
         command: 'warp'
+        icon: 'textures/items/map'
         enabled: true
       - label: '{accent}家园列表 /home'
         command: 'home'
+        icon: 'textures/items/bed'
         enabled: true
       - label: '{accent}设置家园（默认）'
         command: 'sethome 默认'
+        icon: 'textures/items/diamond'
         enabled: true
       - label: '{accent}传送至玩家 /tpa'
         command: 'tpa'
+        icon: 'textures/items/compass'
         enabled: true
       - label: '{accent}传送至领地'
         command: 'dominion tp'
+        icon: 'textures/items/shield'
         enabled: true
 
   # ---- 功能 ----
@@ -43,27 +51,35 @@ categories:
     enabled: true
     title: '{title}功能'
     content: '{text}常用功能：'
+    icon: 'textures/items/clock'
     items:
       - label: '{text}签到'
         command: 'litesignin gui'
+        icon: 'textures/items/book_writable'
         enabled: true
       - label: '{accent}称号商店'
         command: 'plt shop'
+        icon: 'textures/items/emerald'
         enabled: true
       - label: '{accent}查看高级附魔'
         command: 'eenchants list'
+        icon: 'textures/items/book_writable'
         enabled: true
       - label: '{accent}我的领地'
         command: 'dominion'
+        icon: 'textures/items/shield'
         enabled: true
       - label: '{accent}MC 技能菜单'
         command: 'skills'
+        icon: 'textures/items/iron_sword'
         enabled: true
       - label: '{accent}服务器商店（黑市）'
         command: 'blackmarket'
+        icon: 'textures/items/chest'
         enabled: true
       - label: '{text}墓碑菜单'
         command: 'gravesx'
+        icon: 'textures/items/paper'
         enabled: true
 
   # ---- 工具箱（Java GUI 容器项：基岩端可能无法正常显示）----
@@ -71,27 +87,35 @@ categories:
     enabled: true
     title: '{title}工具箱'
     content: '{text}快捷功能（部分容器在基岩端可能异常）：'
+    icon: 'textures/items/crafting_table'
     items:
       - label: '{accent}末影箱（可能异常）'
         command: 'enderchest'
+        icon: 'textures/items/ender_chest'
         enabled: true
       - label: '{accent}铁砧（可能异常）'
         command: 'anvil'
+        icon: 'textures/items/anvil'
         enabled: true
       - label: '{accent}砂轮（可能异常）'
         command: 'grindstone'
+        icon: 'textures/items/iron_sword'
         enabled: true
       - label: '{accent}锻造台（可能异常）'
         command: 'smithingtable'
+        icon: 'textures/items/anvil'
         enabled: true
       - label: '{accent}工作台（可能异常）'
         command: 'workbench'
+        icon: 'textures/items/crafting_table'
         enabled: true
       - label: '{text}戴帽子'
         command: 'hat'
+        icon: 'textures/items/paper'
         enabled: true
       - label: '{text}坐下'
         command: 'sit'
+        icon: 'textures/items/stair'
         enabled: true
 
   # ---- 个人信息 ----
@@ -99,19 +123,25 @@ categories:
     enabled: true
     title: '{title}个人信息'
     content: '{text}账户与个人信息：'
+    icon: 'textures/items/player_head'
     items:
       - label: '{accent}称号仓库'
         command: 'plt open'
+        icon: 'textures/items/player_head'
         enabled: true
       - label: '{accent}我的交易记录'
         command: 'bmrecord'
+        icon: 'textures/items/paper'
         enabled: true
       - label: '{text}更换皮肤'
         command: 'skins'
+        icon: 'textures/items/paper'
         enabled: true
       - label: '{text}刷新皮肤'
         command: 'skin update'
+        icon: 'textures/items/paper'
         enabled: true
       - label: '{back}点击自杀'
         command: 'suicide'
+        icon: 'textures/items/arrow'
         enabled: true

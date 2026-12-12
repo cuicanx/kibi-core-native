@@ -113,16 +113,17 @@ public final class TpaFeature {
                     id -> {
                         boolean accept = id == 0;
                         boolean done = false;
-                        String method = accept ? "acceptRequest" : "cancelRequest";
-                        if (manager != null) {
-                            for (Method m : manager.getClass().getMethods()) {
-                                if (!m.getName().equals(method)) continue;
-                                Class<?>[] ps = m.getParameterTypes();
-                                if (ps.length == 1 && ps[0].isInstance(req)) {
-                                    try { m.invoke(manager, req); done = true; } catch (Throwable ignored) { }
-                                    break;
-                                }
-                            }
+                        if (accept) {
+                            done = invokeOneArg(manager, "acceptRequest", req);
+                        } else {
+                            // JustTPA 的无参 cancelRequest 会把语言键原文发到聊天框
+                            // （messages.request.canceled），改用带消息参数的重载。
+                            String receiverName = resolveName(receiver);
+                            String toSender = settings.theme(settings.tpaDenySenderMessage())
+                                    .replace("{sender}", senderName).replace("{receiver}", receiverName);
+                            String toReceiver = settings.theme(settings.tpaDenyReceiverMessage())
+                                    .replace("{sender}", senderName).replace("{receiver}", receiverName);
+                            done = invokeCancel(manager, req, toSender, toReceiver);
                         }
                         if (!done) {
                             Player p = plugin.getServer().getPlayer(receiver);
@@ -133,6 +134,35 @@ public final class TpaFeature {
         } catch (Throwable ignored) {
             synchronized (tracked) { presented.remove(req); }
         }
+    }
+
+    /** 调用 JustTPA 的单参方法（acceptRequest）。 */
+    private static boolean invokeOneArg(Object target, String name, Object arg) {
+        if (target == null) return false;
+        for (Method m : target.getClass().getMethods()) {
+            if (!m.getName().equals(name)) continue;
+            Class<?>[] ps = m.getParameterTypes();
+            if (ps.length == 1 && ps[0].isInstance(arg)) {
+                try { m.invoke(target, arg); return true; } catch (Throwable ignored) { }
+            }
+        }
+        return false;
+    }
+
+    /** 调用 JustTPA 的 cancelRequest(request, senderMessage, receiverMessage)。 */
+    private static boolean invokeCancel(Object manager, Object req, String toSender, String toReceiver) {
+        if (manager == null) return false;
+        for (Method m : manager.getClass().getMethods()) {
+            if (!m.getName().equals("cancelRequest")) continue;
+            Class<?>[] ps = m.getParameterTypes();
+            if (ps.length != 3 || !ps[0].isInstance(req)
+                    || !ps[1].isInstance(toSender) || !ps[2].isInstance(toReceiver)) continue;
+            try {
+                m.invoke(manager, req, toSender, toReceiver);
+                return true;
+            } catch (Throwable ignored) { }
+        }
+        return false;
     }
 
     private static String resolveName(UUID uuid) {

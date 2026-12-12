@@ -38,7 +38,7 @@ public final class GeyserBridge {
         try {
             GeyserApiBase a = api();
             if (a == null || form == null) {
-                org.bukkit.Bukkit.getLogger().warning("[kibi-core][表单] GeyserApi 或 form 为空，无法发送");
+                KibiSuite.warn("[表单] GeyserApi 或 form 为空，无法发送");
                 return false;
             }
             boolean bedrock = a.isBedrockPlayer(uuid);
@@ -53,16 +53,16 @@ public final class GeyserBridge {
                 break;
             }
             if (target == null) {
-                org.bukkit.Bukkit.getLogger().warning("[kibi-core][表单] 未找到匹配的 sendForm：form=" + form.getClass().getName());
+                KibiSuite.warn("[表单] 未找到匹配的 sendForm：form=" + form.getClass().getName());
                 return false;
             }
             KibiSuite.debug("sendForm 命中方法: " + target + "（声明类 " + target.getDeclaringClass().getName() + "）");
             boolean ok = Boolean.TRUE.equals(target.invoke(a, uuid, form));
-            org.bukkit.Bukkit.getLogger().info("[kibi-core][表单] sendForm(" + uuid + ") bedrock=" + bedrock
+            KibiSuite.debug("[表单] sendForm(" + uuid + ") bedrock=" + bedrock
                     + " result=" + ok + " formLoader=" + form.getClass().getClassLoader());
             return ok;
         } catch (Throwable t) {
-            org.bukkit.Bukkit.getLogger().warning("[kibi-core][表单] sendForm 异常: " + t);
+            KibiSuite.error("[表单] sendForm 异常", t);
             return false;
         }
     }

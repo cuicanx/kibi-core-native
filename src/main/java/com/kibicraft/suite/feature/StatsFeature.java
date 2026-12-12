@@ -79,7 +79,8 @@ public final class StatsFeature {
         sender.sendMessage("§7AuthMe: §f" + (plugin.isPluginPresentSafe("AuthMe") ? "已安装" : "缺失"));
         // 表单类加载器自检：确认 Cumulus 来自 Geyser 而非 Floodgate，避免 sendForm LinkageError
         try {
-            Object probe = CumulusForms.simple("kibi-core 自检", "表单类加载器检查", List.of("确定"), id -> { });
+            Object probe = CumulusForms.simple("kibi-core 自检", "表单类加载器检查",
+                    List.of("确定"), List.of("PATH:textures/items/compass"), id -> { });
             sender.sendMessage("§7表单构造: §f" + (probe == null ? "失败"
                     : "成功 (" + probe.getClass().getName() + " / " + probe.getClass().getClassLoader() + ")"));
         } catch (Throwable t) {
