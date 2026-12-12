@@ -192,11 +192,15 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
         if (settings.statsEnabled()) stats.recordJoin(p.getName());
-        boolean bedrock = geyserReady && GeyserBridge.isBedrock(p.getUniqueId());
+        // 基岩判定用 UUID 前缀（RegisterFeature 内部实现），不依赖 Geyser session 是否已建立——
+        // PlayerJoinEvent 时 Geyser session 可能还没就绪，用 GeyserApi.isBedrockPlayer 会误判为 false，
+        // 这正是旧版注册表单不弹的根因。
+        boolean bedrock = p.getUniqueId().toString().startsWith("00000000-0000-0000-0009-");
         if (settings.welcomeEnabled() && (!settings.welcomeBedrockOnly() || bedrock)) {
             welcome.show(p.getUniqueId());
         }
-        if (settings.registerEnabled() && bedrock) {
+        // 注册表单：延迟若干秒后由 RegisterFeature 内部再次判定并弹窗（内部用 UUID 前缀 + Geyser API 双判定）
+        if (settings.registerEnabled()) {
             int delay = settings.registerDelaySeconds();
             getServer().getScheduler().runTaskLater(this,
                     () -> register.offer(p.getUniqueId()), Math.max(1L, delay * 20L));
