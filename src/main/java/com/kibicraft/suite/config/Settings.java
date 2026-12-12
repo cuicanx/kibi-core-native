@@ -86,6 +86,11 @@ public final class Settings {
     public int registerDelaySeconds() { return cfg.getInt("register.delay-seconds", 2); }
     /** 自动注册/登录成功后给基岩玩家的一条提示；留空则不发。 */
     public String registerAutoMessage() { return c("register.auto-message", ""); }
+    /** 随机密码长度；AuthMe 限制 6~26 位，这里做钳制。 */
+    public int registerPasswordLength() {
+        int n = cfg.getInt("register.password-length", 16);
+        return Math.max(6, Math.min(26, n));
+    }
     /** 是否对未注册的基岩玩家自动注册（关闭则基岩新玩家不会自动建号）。 */
     public boolean registerAutoEnabled() { return cfg.getBoolean("register.auto-register", true); }
     /** 是否对已注册的基岩玩家每次进服自动登录。 */

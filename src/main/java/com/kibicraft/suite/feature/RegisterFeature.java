@@ -90,19 +90,26 @@ public final class RegisterFeature {
 
     private void autoRegister(UUID uuid, Player player, Object authme) {
         try {
-            // 随机密码：UUID 去横线 = 32 位，足够且无需玩家记忆（玩家永远走自动登录）
-            String pw = UUID.randomUUID().toString().replace("-", "");
-            plugin.getLogger().info("[注册] 基岩新玩家 " + player.getName() + " 自动注册中（随机密码）");
+            // 随机密码：长度受配置约束（AuthMe 要求 6~26 位，默认 16 位）。
+            // 用「大小写字母+数字」组合，确保满足任何密码强度规则；玩家永远走自动登录，无需记忆。
+            int len = settings.registerPasswordLength();
+            String pw = randomPassword(len);
+            plugin.getLogger().info("[注册] 基岩新玩家 " + player.getName() + " 自动注册中（随机密码 " + len + " 位）");
 
             // API_REGISTRATION 路径，绕过 captcha
-            boolean ok = callVoidOk(authme, "forceRegister",
+            boolean invoked = callVoidOk(authme, "forceRegister",
                     new Class<?>[]{Player.class, String.class}, player, pw);
-            if (!ok) {
-                ok = Boolean.TRUE.equals(callBoolObj(authme, "registerPlayer",
+            if (!invoked) {
+                invoked = Boolean.TRUE.equals(callBoolObj(authme, "registerPlayer",
                         new Class<?>[]{String.class, String.class}, player.getName(), pw));
             }
-            if (!ok) {
-                plugin.getLogger().warning("[注册] " + player.getName() + " 自动注册失败");
+            // forceRegister 是 void，内部可能因密码规则静默拒绝，必须查库验证真实结果
+            boolean registered = Boolean.TRUE.equals(
+                    callBoolObj(authme, "isRegistered", new Class<?>[]{String.class}, player.getName()));
+            if (!invoked || !registered) {
+                plugin.getLogger().warning("[注册] " + player.getName()
+                        + " 自动注册失败（调用=" + invoked + "，查库已注册=" + registered
+                        + "）—— 请检查 AuthMe 密码规则 minPasswordLength/passwordMaxLength/allowedPasswordCharacters");
                 return;
             }
 
@@ -117,6 +124,15 @@ public final class RegisterFeature {
         } catch (Throwable t) {
             plugin.getLogger().warning("[注册] 自动注册异常: " + t);
         }
+    }
+
+    /** 生成仅含字母数字的随机密码（可读、符合 allowedPasswordCharacters，长度可配）。 */
+    private static String randomPassword(int len) {
+        final String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        java.security.SecureRandom rnd = new java.security.SecureRandom();
+        StringBuilder sb = new StringBuilder(Math.max(6, len));
+        for (int i = 0; i < Math.max(6, len); i++) sb.append(chars.charAt(rnd.nextInt(chars.length())));
+        return sb.toString();
     }
 
     private static Object authmeApi() {

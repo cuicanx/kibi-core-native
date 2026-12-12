@@ -82,6 +82,8 @@ register:
   auto-login: true
   # 进服后延迟多少秒执行自动注册/登录（等 AuthMe 处理完 join 事件）
   delay-seconds: 2
+  # 随机密码长度（AuthMe 要求 6~26 位，超出会被拒绝导致注册失败；程序会自动钳制到此范围）
+  password-length: 16
   # 自动注册/登录成功后给玩家的一条提示消息；留空 '' 则不发送任何消息（完全静默）
   auto-message: '§a欢迎来到心域物语！已为你自动创建账号并登录。'
 
