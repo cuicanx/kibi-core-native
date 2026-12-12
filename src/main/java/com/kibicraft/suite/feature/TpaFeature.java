@@ -13,9 +13,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Bedrock-friendly TPA 请求弹窗（对接 JustTPA）。
@@ -33,7 +30,8 @@ import java.util.concurrent.TimeUnit;
 public final class TpaFeature {
     private final KibiSuite plugin;
     private final Settings settings;
-    private ScheduledExecutorService scheduler;
+    /** 用 Bukkit 主线程调度替代自建后台线程：所有 Bukkit/Geyser API 都在主线程调用，线程安全。 */
+    private org.bukkit.scheduler.BukkitTask task;
 
     /** 请求对象 -> 首次发现时间（毫秒）。用身份而非字符串，允许同玩家的新请求。 */
     private final Map<Object, Long> tracked = new IdentityHashMap<>();
@@ -48,17 +46,14 @@ public final class TpaFeature {
     public void start() {
         stop();
         if (!settings.tpaEnabled()) return;
-        scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "kibi-suite-tpa");
-            t.setDaemon(true);
-            return t;
-        });
-        scheduler.scheduleWithFixedDelay(this::scan, 3, settings.tpaPollSeconds(), TimeUnit.SECONDS);
+        // poll-seconds → ticks；最小 20 tick（1 秒）。主线程执行，避免异步调用 Bukkit/Geyser API。
+        long period = Math.max(20L, settings.tpaPollSeconds() * 20L);
+        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::scan, 60L, period);
     }
 
     public void reload() { presented.clear(); tracked.clear(); start(); }
     public void stop() {
-        if (scheduler != null) { scheduler.shutdownNow(); scheduler = null; }
+        if (task != null) { task.cancel(); task = null; }
     }
 
     private void scan() {

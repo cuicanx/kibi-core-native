@@ -54,11 +54,8 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
         saveDefaultConfig();
         saveResource("menus.yml", false);
         settings = new Settings(this);
-        worker = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "kibi-suite-worker");
-            t.setDaemon(true);
-            return t;
-        });
+        // worker 线程按需创建：仅当 PacketEvents 延迟加载探测确有必要才 new，避免空转常驻线程。
+        // 见下方 packetevents 软依赖分支中的 ensureWorker()。
 
         geyserReady = isPluginPresent("Geyser-Spigot");
         peReady = isPluginPresent("packetevents");
@@ -85,13 +82,15 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
                 getServer().getPluginManager().registerEvents(fakePlayers, this);
                 getServer().getScheduler().runTaskLater(this, fakePlayers::refresh, 20L);
             } else {
-                worker.scheduleAtFixedRate(() -> {
+                ensureWorker().scheduleWithFixedDelay(() -> {
                     if (!peReady && isPluginPresent("packetevents")) {
                         peReady = true;
                         getServer().getScheduler().runTask(this, () -> {
                             getServer().getPluginManager().registerEvents(fakePlayers, this);
                             fakePlayers.refresh();
                         });
+                        // 探测到 PE 后不再需要轮询，停掉并释放 worker 线程
+                        if (worker != null) { worker.shutdownNow(); worker = null; }
                     }
                 }, 1, 5, java.util.concurrent.TimeUnit.SECONDS);
             }
@@ -210,6 +209,18 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         if (settings.statsEnabled()) stats.recordQuit(event.getPlayer().getName());
+    }
+
+    /** 按需创建守护 worker 线程（仅 PacketEvents 延迟加载探测会用）。 */
+    private synchronized ScheduledExecutorService ensureWorker() {
+        if (worker == null || worker.isShutdown()) {
+            worker = Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "kibi-suite-worker");
+                t.setDaemon(true);
+                return t;
+            });
+        }
+        return worker;
     }
 
     private boolean isPluginPresent(String name) {
