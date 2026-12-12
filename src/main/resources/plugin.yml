@@ -1,0 +1,14 @@
+name: kibi-core
+version: '2.0.0'
+main: com.kibicraft.suite.KibiSuite
+api-version: '1.21'
+description: 心域物语核心套件 —— 基岩表单 / TPA 弹窗 / 注册 / 菜单 / 假玩家
+authors: [ cuicanx ]
+website: https://kibi.42web.io/
+
+# 软依赖：缺失时对应功能自动关闭，不影响启动
+# 使用传统 plugin.yml 是为了与 Geyser（同为 plugin.yml）共享类加载器，
+# 否则 paper-plugin.yml 隔离加载器无法访问 Geyser 的 Cumulus 表单类。
+softdepend:
+  - Geyser-Spigot
+  - packetevents
