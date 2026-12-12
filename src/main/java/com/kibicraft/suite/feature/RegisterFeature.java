@@ -103,19 +103,26 @@ public final class RegisterFeature {
                 invoked = Boolean.TRUE.equals(callBoolObj(authme, "registerPlayer",
                         new Class<?>[]{String.class, String.class}, player.getName(), pw));
             }
-            // forceRegister 是 void，内部可能因密码规则静默拒绝，必须查库验证真实结果
-            boolean registered = Boolean.TRUE.equals(
-                    callBoolObj(authme, "isRegistered", new Class<?>[]{String.class}, player.getName()));
-            if (!invoked || !registered) {
-                plugin.getLogger().warning("[注册] " + player.getName()
-                        + " 自动注册失败（调用=" + invoked + "，查库已注册=" + registered
-                        + "）—— 请检查 AuthMe 密码规则 minPasswordLength/passwordMaxLength/allowedPasswordCharacters");
+            // forceRegister 是 void，invoke 不抛异常即视为调用成功。
+            // 注意：AuthMe 注册是异步落库，此处立即查 isRegistered 会误报 false，
+            // 故不以同步查库作为成功判据，改为延迟 1 秒异步复核（仅日志提示）。
+            if (!invoked) {
+                plugin.getLogger().warning("[注册] " + player.getName() + " forceRegister 调用失败");
                 return;
             }
 
             boolean logged = callVoidOk(authme, "forceLogin",
                     new Class<?>[]{Player.class}, player);
             plugin.getLogger().info("[注册] " + player.getName() + " 自动注册成功，自动登录=" + logged);
+
+            // 延迟复核是否真正落库（仅诊断，不影响主流程）
+            final Object api = authme;
+            final String pname = player.getName();
+            plugin.getServer().getScheduler().runTaskLaterAsynchronously(plugin, () -> {
+                boolean inDb = Boolean.TRUE.equals(
+                        callBoolObj(api, "isRegistered", new Class<?>[]{String.class}, pname));
+                plugin.getLogger().info("[注册] 复核 " + pname + " 落库=" + inDb);
+            }, 20L);
 
             String msg = settings.registerAutoMessage();
             if (msg != null && !msg.isBlank()) {

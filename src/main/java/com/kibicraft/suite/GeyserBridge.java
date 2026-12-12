@@ -27,8 +27,18 @@ public final class GeyserBridge {
     public static boolean sendForm(UUID uuid, org.geysermc.cumulus.form.Form form) {
         try {
             GeyserApiBase a = api();
-            return a != null && a.sendForm(uuid, form);
-        } catch (Throwable t) { return false; }
+            if (a == null) {
+                org.bukkit.Bukkit.getLogger().warning("[kibi-core][表单] GeyserApi.api()=null，无法发送");
+                return false;
+            }
+            boolean bedrock = a.isBedrockPlayer(uuid);
+            boolean ok = a.sendForm(uuid, form);
+            org.bukkit.Bukkit.getLogger().info("[kibi-core][表单] sendForm(" + uuid + ") bedrock=" + bedrock + " result=" + ok + " conn=" + a.connectionByUuid(uuid));
+            return ok;
+        } catch (Throwable t) {
+            org.bukkit.Bukkit.getLogger().warning("[kibi-core][表单] sendForm 异常: " + t);
+            return false;
+        }
     }
 
     /** 通过 Geyser session 发聊天消息（基岩端可靠）。 */

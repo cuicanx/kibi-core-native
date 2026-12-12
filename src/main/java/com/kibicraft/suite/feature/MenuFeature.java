@@ -67,6 +67,7 @@ public final class MenuFeature {
     }
 
     public void open(Player player) {
+        plugin.getLogger().info("[菜单] open 被触发: " + player.getName() + " (" + player.getUniqueId() + ")");
         if (!settings.menuEnabled()) {
             player.sendMessage("§c菜单功能已在配置中关闭。");
             return;
