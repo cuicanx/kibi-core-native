@@ -2,11 +2,10 @@ package com.kibicraft.suite;
 
 import com.kibicraft.suite.config.Settings;
 import com.kibicraft.suite.feature.*;
-import io.papermc.paper.command.brigadier.BasicCommand;
-import io.papermc.paper.command.brigadier.Commands;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -34,7 +33,7 @@ import java.util.concurrent.ScheduledExecutorService;
  * 命令走 Brigadier 动态注册。
  */
 @SuppressWarnings("UnstableApiUsage")
-public final class KibiSuite extends JavaPlugin implements Listener {
+public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor {
 
     private Settings settings;
     private ScheduledExecutorService worker;
@@ -116,48 +115,57 @@ public final class KibiSuite extends JavaPlugin implements Listener {
     }
 
     private void registerCommands() {
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-            Commands cmds = event.registrar();
+        // 用 plugin.yml 声明 + setExecutor：PlugMan 热重载会重新绑定，Brigadier 动态注册则不会。
+        org.bukkit.command.PluginCommand menuCmd = getCommand("gmenu");
+        if (menuCmd != null) menuCmd.setExecutor(this);
+        org.bukkit.command.PluginCommand adminCmd = getCommand("kibi-core");
+        if (adminCmd != null) adminCmd.setExecutor(this);
+    }
 
-            if (settings.menuEnabled()) {
-                cmds.register(settings.menuCommand(), "心域物语菜单", List.of(),
-                        new BasicCommand() {
-                            @Override
-                            public void execute(io.papermc.paper.command.brigadier.CommandSourceStack stack, String[] args) {
-                                if (!(stack.getSender() instanceof Player p)) {
-                                    stack.getSender().sendMessage("§c该命令只能由玩家使用。");
-                                    return;
-                                }
-                                menu.open(p);
-                            }
-                        });
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String name = command.getName().toLowerCase();
+        if (name.equals("gmenu")) {
+            if (!(sender instanceof Player p)) {
+                sender.sendMessage("§c该命令只能由玩家使用。");
+                return true;
             }
+            if (!settings.menuEnabled()) {
+                sender.sendMessage("§c菜单功能已在配置中关闭。");
+                return true;
+            }
+            menu.open(p);
+            return true;
+        }
+        if (name.equals("kibi-core")) {
+            if (args.length == 0) { sendHelp(sender); return true; }
+            switch (args[0].toLowerCase()) {
+                case "reload" -> {
+                    if (!sender.hasPermission("kibi.admin")) { noPerm(sender); return true; }
+                    reloadAll();
+                    sender.sendMessage("§a[kibi-core] 配置已重载。");
+                }
+                case "stats" -> {
+                    if (!sender.hasPermission("kibi.admin")) { noPerm(sender); return true; }
+                    stats.report(sender);
+                }
+                case "diag" -> {
+                    if (!sender.hasPermission("kibi.admin")) { noPerm(sender); return true; }
+                    stats.diagnostics(sender);
+                }
+                default -> sendHelp(sender);
+            }
+            return true;
+        }
+        return false;
+    }
 
-            cmds.register(settings.adminCommand(), "kibi-core 管理（重载/统计/自检）", List.of("kibicore"),
-                    new BasicCommand() {
-                        @Override
-                        public void execute(io.papermc.paper.command.brigadier.CommandSourceStack stack, String[] args) {
-                            CommandSender sender = stack.getSender();
-                            if (args.length == 0) { sendHelp(sender); return; }
-                            switch (args[0].toLowerCase()) {
-                                case "reload" -> {
-                                    if (!sender.hasPermission("kibi.admin")) { noPerm(sender); return; }
-                                    reloadAll();
-                                    sender.sendMessage("§a[kibi-core] 配置已重载。");
-                                }
-                                case "stats" -> {
-                                    if (!sender.hasPermission("kibi.admin")) { noPerm(sender); return; }
-                                    stats.report(sender);
-                                }
-                                case "diag" -> {
-                                    if (!sender.hasPermission("kibi.admin")) { noPerm(sender); return; }
-                                    stats.diagnostics(sender);
-                                }
-                                default -> sendHelp(sender);
-                            }
-                        }
-                    });
-        });
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (command.getName().equalsIgnoreCase("kibi-core") && args.length == 1) {
+            return java.util.Arrays.asList("reload", "stats", "diag");
+        }
+        return List.of();
     }
 
     private static void noPerm(CommandSender s) { s.sendMessage("§c权限不足。"); }

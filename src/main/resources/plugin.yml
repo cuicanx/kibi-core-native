@@ -12,3 +12,23 @@ website: https://kibi.42web.io/
 softdepend:
   - Geyser-Spigot
   - packetevents
+
+# 命令用 plugin.yml 声明（而非 Brigadier 动态注册），确保 PlugMan 热重载能重新绑定
+commands:
+  gmenu:
+    description: 打开心域物语基岩表单菜单
+    usage: /gmenu
+    permission: kibi.menu
+  kibi-core:
+    description: kibi-core 管理（reload / stats / diag）
+    usage: /kibi-core <reload|stats|diag>
+    aliases: [ kibicore ]
+    permission: kibi.admin
+
+permissions:
+  kibi.admin:
+    description: kibi-core 管理权限
+    default: op
+  kibi.menu:
+    description: 打开基岩菜单
+    default: true
