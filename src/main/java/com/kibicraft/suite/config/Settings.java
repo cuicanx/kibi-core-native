@@ -153,6 +153,7 @@ public final class Settings {
     public String clockName() { return c("menu-clock.item.name", "§r菜单"); }
     public List<String> clockLore() { return cfg.getStringList("menu-clock.item.lore"); }
     public String clockJavaCommand() { return c("menu-clock.java-command", "cd"); }
+    public String clockTrMenuId() { return c("menu-clock.trmenu-menu-id", "main"); }
     public String clockDefaultType() {
         String t = c("menu-clock.default-type", "ask").toLowerCase();
         return (t.equals("java") || t.equals("bedrock")) ? t : "ask";

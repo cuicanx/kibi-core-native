@@ -3,6 +3,7 @@ package com.kibicraft.suite.feature;
 import com.kibicraft.suite.CumulusForms;
 import com.kibicraft.suite.GeyserBridge;
 import com.kibicraft.suite.KibiSuite;
+import com.kibicraft.suite.TrMenuOpener;
 import com.kibicraft.suite.config.Settings;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -94,14 +95,13 @@ public final class MenuClockFeature implements Listener {
                 && action != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
         ItemStack item = event.getItem();
         if (item == null || !isMenuClock(item)) return;
+
+        // 事件由本插件全权接管：不恢复 TrMenu 的 material:clock 绑定，
+        // 避免基岩玩家右键时被 TrMenu 与本插件双开菜单。
         event.setCancelled(true);
 
         Player p = event.getPlayer();
         UUID uuid = p.getUniqueId();
-        if (!GeyserBridge.isBedrock(uuid)) {
-            openJava(p);
-            return;
-        }
         String pref = getPref(uuid);
         if (pref == null || pref.equals("ask")) pref = settings.clockDefaultType();
         if (pref.equals("java")) { openJava(p); return; }
@@ -151,7 +151,12 @@ public final class MenuClockFeature implements Listener {
 
     private void openJava(Player p) {
         KibiSuite.debug("[菜单时钟] " + p.getName() + " 打开 Java 菜单");
-        p.performCommand(settings.clockJavaCommand());
+        // cd 是 TrMenu 绑定命令，performCommand 不会触发其 preprocess 监听。
+        // 优先反射调用 TrMenu API 直接打开；失败则用 chat("/cd") 模拟真实发言，
+        // 这样会触发 PlayerCommandPreprocessEvent，TrMenu 的绑定命令监听即可生效。
+        if (!TrMenuOpener.open(p, settings.clockTrMenuId())) {
+            p.chat("/" + settings.clockJavaCommand());
+        }
     }
 
     private void openBedrock(Player p) {

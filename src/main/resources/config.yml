@@ -135,6 +135,8 @@ menu-clock:
     lore:
       - '拿在手上右键打开菜单'
   # Java 玩家右键打开的菜单命令（对应 TrMenu main.yml 的 Bindings.Commands）
+  # Java 主菜单对应的 TrMenu 菜单 ID（用于基岩玩家选择 Java 菜单时直接打开）
+  trmenu-menu-id: 'main'
   java-command: 'cd'
   # 基岩玩家首次右键时的默认行为：ask=每次询问，java / bedrock=直接使用该类型
   default-type: ask
