@@ -7,6 +7,8 @@ group = "com.kibicraft"
 version = "1.0.0"
 
 repositories {
+    // 阿里云公共镜像：规避 Maven Central 429 限流（CI 上高频触发）
+    maven("https://maven.aliyun.com/repository/public")
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.codemc.io/repository/maven-public/")
