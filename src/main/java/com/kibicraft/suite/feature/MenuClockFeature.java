@@ -102,6 +102,12 @@ public final class MenuClockFeature implements Listener {
 
         Player p = event.getPlayer();
         UUID uuid = p.getUniqueId();
+        // ★ 必须按玩家类型分流：Java 玩家无法渲染基岩表单，直接打开 TrMenu 主菜单。
+        // 2.1.2 曾误删此判断，导致 Java 玩家右键走 showChoice() 弹基岩表单而无任何反应。
+        if (!GeyserBridge.isBedrock(uuid)) {
+            openJava(p);
+            return;
+        }
         String pref = getPref(uuid);
         if (pref == null || pref.equals("ask")) pref = settings.clockDefaultType();
         if (pref.equals("java")) { openJava(p); return; }
@@ -180,6 +186,19 @@ public final class MenuClockFeature implements Listener {
         GeyserBridge.sendForm(p.getUniqueId(), form);
     }
 
+    /** 供指令调用：直接打开「设置默认菜单类型」表单。 */
+    public void openDefaultForm(Player p) {
+        if (!settings.clockEnabled()) {
+            p.sendMessage("§c菜单时钟功能已在配置中关闭。");
+            return;
+        }
+        if (!GeyserBridge.isBedrock(p.getUniqueId())) {
+            p.sendMessage("§e该设置仅适用于基岩版玩家。");
+            return;
+        }
+        showDefault(p);
+    }
+
     private void showDefault(Player p) {
         Object form = CumulusForms.simple(
                 settings.theme(settings.clockDefaultTitle()),
@@ -191,9 +210,13 @@ public final class MenuClockFeature implements Listener {
                 id -> {
                     String type = id == 0 ? "java" : (id == 1 ? "bedrock" : "ask");
                     if (settings.clockRememberChoice()) savePref(p.getUniqueId(), type);
-                    String label = type.equals("java") ? "Java 版菜单"
-                            : (type.equals("bedrock") ? "基岩原生菜单" : "每次询问");
-                    p.sendMessage(settings.theme(settings.clockChoiceMessage()).replace("{type}", label));
+                    // 聊天提示默认关闭：深色聊天背景下浅色 token 对比度不足，且玩家反馈反复出现。
+                    // 需要时用 chat-notice: true 开启，配色走 contrast-mode 压暗。
+                    if (settings.clockChatNotice()) {
+                        String label = type.equals("java") ? "Java 版菜单"
+                                : (type.equals("bedrock") ? "基岩原生菜单" : "每次询问");
+                        p.sendMessage(settings.theme(settings.clockChoiceMessage()).replace("{type}", label));
+                    }
                     if (type.equals("java")) openJava(p);
                     else if (type.equals("bedrock")) openBedrock(p);
                     else showChoice(p);

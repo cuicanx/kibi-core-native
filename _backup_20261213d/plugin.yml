@@ -1,0 +1,34 @@
+name: kibi-core
+version: '2.1.2'
+main: com.kibicraft.suite.KibiSuite
+api-version: '1.21'
+description: 心域物语核心套件 —— 基岩表单 / TPA 弹窗 / 注册 / 菜单 / 假玩家
+authors: [ cuicanx ]
+website: https://kibi.42web.io/
+
+# 软依赖：缺失时对应功能自动关闭，不影响启动
+# 使用传统 plugin.yml 是为了与 Geyser（同为 plugin.yml）共享类加载器，
+# 否则 paper-plugin.yml 隔离加载器无法访问 Geyser 的 Cumulus 表单类。
+softdepend:
+  - Geyser-Spigot
+  - packetevents
+
+# 命令用 plugin.yml 声明（而非 Brigadier 动态注册），确保 PlugMan 热重载能重新绑定
+commands:
+  gmenu:
+    description: 打开心域物语基岩表单菜单
+    usage: /gmenu
+    permission: kibi.menu
+  kibi-core:
+    description: kibi-core 管理（reload / stats / diag）
+    usage: /kibi-core <reload|stats|diag>
+    aliases: [ kibicore ]
+    permission: kibi.admin
+
+permissions:
+  kibi.admin:
+    description: kibi-core 管理权限
+    default: op
+  kibi.menu:
+    description: 打开基岩菜单
+    default: true

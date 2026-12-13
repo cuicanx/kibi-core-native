@@ -1,5 +1,5 @@
 name: kibi-core
-version: '2.1.2'
+version: '2.1.4'
 main: com.kibicraft.suite.KibiSuite
 api-version: '1.21'
 description: 心域物语核心套件 —— 基岩表单 / TPA 弹窗 / 注册 / 菜单 / 假玩家
@@ -19,6 +19,11 @@ commands:
     description: 打开心域物语基岩表单菜单
     usage: /gmenu
     permission: kibi.menu
+  menuset:
+    description: 基岩版重设默认菜单类型
+    usage: /menuset
+    permission: kibi.menu
+    aliases: [ menumenu, kibimenuset ]
   kibi-core:
     description: kibi-core 管理（reload / stats / diag）
     usage: /kibi-core <reload|stats|diag>

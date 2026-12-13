@@ -153,6 +153,12 @@ public final class CumulusForms {
         return m.invoke(target, arg);
     }
 
+    private static Object call(Object target, String name, Class<?> p1, Class<?> p2,
+                               Object a1, Object a2) throws Exception {
+        Method m = target.getClass().getMethod(name, p1, p2);
+        return m.invoke(target, a1, a2);
+    }
+
     private static Object call(Object target, String name, Class<?> p1, Class<?> p2, Class<?> p3,
                                Object a1, Object a2, Object a3) throws Exception {
         Method m = target.getClass().getMethod(name, p1, p2, p3);
@@ -162,5 +168,84 @@ public final class CumulusForms {
     private static Object call(Object target, String name) throws Exception {
         Method m = target.getClass().getMethod(name);
         return m.invoke(target);
+    }
+
+    // ==================== CustomForm（输入框 / 下拉框） ====================
+
+    /** 自定义表单组件描述：type=input/dropdown/label，label/placeholder/default/options。 */
+    public static final class Field {
+        public final String type;
+        public final String label;
+        public final String placeholder;
+        public final String def;
+        public final java.util.List<String> options;
+        public Field(String type, String label, String placeholder, String def, java.util.List<String> options) {
+            this.type = type; this.label = label; this.placeholder = placeholder;
+            this.def = def; this.options = options;
+        }
+        public static Field input(String label, String placeholder, String def) {
+            return new Field("input", label, placeholder, def, null);
+        }
+        public static Field dropdown(String label, java.util.List<String> options) {
+            return new Field("dropdown", label, null, null, options);
+        }
+        public static Field label(String text) {
+            return new Field("label", text, null, null, null);
+        }
+    }
+
+    /**
+     * 构造 CustomForm。回调 values[i]：input→字符串，dropdown→选中下标(int)，label→null。
+     * 提交取消时回调 null。
+     */
+    public static Object custom(String title, java.util.List<Field> fields, java.util.function.Consumer<Object[]> onSubmit) {
+        try {
+            Class<?> custom = cumulus("form.CustomForm");
+            Object builder = custom.getMethod("builder").invoke(null);
+            call(builder, "title", String.class, title);
+            for (Field f : fields) {
+                switch (f.type) {
+                    case "input" -> call(builder, "input", String.class, String.class, String.class,
+                            f.label, f.placeholder == null ? "" : f.placeholder, f.def == null ? "" : f.def);
+                    case "dropdown" -> call(builder, "dropdown", String.class, java.util.List.class,
+                            f.label, f.options == null ? java.util.List.of() : f.options);
+                    case "label" -> call(builder, "label", String.class, f.label);
+                    default -> { }
+                }
+            }
+            // 挂响应：CustomFormResponse 用 asInput(i)/asDropdown(i) 取值
+            Consumer<Object> handler = response -> {
+                try {
+                    Object[] values = new Object[fields.size()];
+                    for (int i = 0; i < fields.size(); i++) {
+                        Field f = fields.get(i);
+                        if (f.type.equals("input")) {
+                            values[i] = response.getClass().getMethod("asInput", int.class).invoke(response, i);
+                        } else if (f.type.equals("dropdown")) {
+                            values[i] = response.getClass().getMethod("asDropdown", int.class).invoke(response, i);
+                        }
+                    }
+                    final Object[] v = values;
+                    if (Bukkit.isPrimaryThread()) {
+                        if (onSubmit != null) onSubmit.accept(v);
+                    } else {
+                        Bukkit.getScheduler().runTask(org.bukkit.plugin.java.JavaPlugin.getPlugin(KibiSuite.class), () -> {
+                            try { if (onSubmit != null) onSubmit.accept(v); }
+                            catch (Throwable t) { KibiSuite.warn("[表单] CustomForm 回调异常: " + t); }
+                        });
+                    }
+                } catch (Throwable t) {
+                    KibiSuite.warn("[表单] CustomForm 响应解析失败: " + t);
+                }
+            };
+            call(builder, "validResultHandler", Consumer.class, handler);
+            call(builder, "closedOrInvalidResultHandler", Runnable.class, (Runnable) () -> { });
+            Object form = call(builder, "build");
+            KibiSuite.debug("CustomForm 构造完成: " + form.getClass().getName());
+            return form;
+        } catch (Throwable t) {
+            KibiSuite.error("[表单] 构造 CustomForm 失败", t);
+            return null;
+        }
     }
 }

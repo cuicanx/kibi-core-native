@@ -39,21 +39,37 @@ theme:
 
 # ---------- 基岩表单外观 ----------
 menu-form:
-  # 按钮图标总开关。
-  # 注意：基岩版 PATH 图标要求是资源包内真实存在的图片路径，填 vanilla 物品纹理
-  # （如 textures/items/compass）会显示成错乱的紫黑棋盘格，故默认关闭。
-  # 需要图标时请使用 URL 类型，填入能稳定访问的 PNG 图片直链。
-  icons-enabled: false
+  # 按钮图标总开关。基岩版 PATH 图标要求资源包内真实图片，vanilla 物品纹理路径
+  # 会显示成紫黑棋盘格，故统一使用 URL 直链（Minecraft 原版物品纹理 CDN）。
+  icons-enabled: true
   # 未显式写类型时使用的图标类型：PATH=资源包路径，URL=图片直链
   icon-type: URL
   # 分类按钮默认图标（可在 menus.yml 每个分类/按钮上用 icon 覆盖，写 none 表示不要图标）
   default-icons:
-    teleport: 'textures/items/compass'
-    function: 'textures/items/clock'
-    toolbox: 'textures/items/crafting_table'
-    personal: 'textures/items/player_head'
-    back: 'textures/items/arrow'
+    teleport: '/item/compass_00.png'
+    function: '/item/clock_00.png'
+    toolbox: '/block/crafting_table_front.png'
+    personal: '/item/diamond.png'
+    back: '/item/arrow.png'
     _fallback: ''
+
+# ---------- 传送类 CustomForm ----------
+teleport-forms:
+  tpa:
+    title: '{title}传送至玩家'
+    input-label: '{text}玩家名'
+    placeholder: '输入玩家名'
+    hint: '{text}输入玩家名后提交，将向其发送传送请求'
+  dominion-all:
+    title: '{title}传送至领地'
+    content: '{text}全服领地'
+    hint: '{text}下拉选择要传送的领地'
+    dropdown-label: '{text}选择领地'
+  dominion-mine:
+    title: '{title}我的领地'
+    content: '{text}你的领地'
+    hint: '{text}下拉选择你的领地'
+    dropdown-label: '{text}选择领地'
 
 # ---------- 功能总开关 ----------
 features:
@@ -154,6 +170,9 @@ menu-clock:
     default-title: '{title}设置默认菜单'
     default-content: '{text}此后使用菜单物品将不再询问'
     button-ask: '每次询问'
+    # 保存默认类型后是否在聊天框发提示。深色聊天背景下浅色 token 对比度不足，
+    # 默认关闭；需要时用指令 /menuset 重新打开设置表单。
+    chat-notice: false
     choice-message: '{accent}已保存默认菜单类型：{text}{type}'
     # 三个按钮图标（Java/基岩/设置默认）。留空=无图标；需要时用 URL:图片直链。
     icon-java: ''

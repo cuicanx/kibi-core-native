@@ -19,8 +19,9 @@ import java.util.UUID;
 public final class MenuFeature {
     private final KibiSuite plugin;
     private final Settings settings;
+    private final TeleportForms teleportForms;
 
-    /** 一个分类：标题 + 内容 + 按钮列表（label, command, icon） */
+    /** 一个分类：标题 + 内容 + 按钮列表（label, command, icon, action） */
     private static final class Cat {
         String key, title, content, icon;
         final List<String[]> items = new ArrayList<>();
@@ -31,6 +32,7 @@ public final class MenuFeature {
     public MenuFeature(KibiSuite plugin, Settings settings) {
         this.plugin = plugin;
         this.settings = settings;
+        this.teleportForms = new TeleportForms(settings);
         load();
     }
 
@@ -61,7 +63,8 @@ public final class MenuFeature {
                     String label = String.valueOf(map.getOrDefault("label", "按钮"));
                     String command = String.valueOf(map.getOrDefault("command", ""));
                     String icon = iconValue(String.valueOf(map.getOrDefault("icon", "")), "");
-                    cat.items.add(new String[]{label, command, icon});
+                    String action = String.valueOf(map.getOrDefault("action", ""));
+                    cat.items.add(new String[]{label, command, icon, action});
                 }
             }
             categories.add(cat);
@@ -124,13 +127,29 @@ public final class MenuFeature {
             if (i < 0) return;
             if (i == cat.items.size()) { showMain(uuid); return; } // 返回
             if (i < cat.items.size()) {
-                String cmd = cat.items.get(i)[1];
-                if (cmd != null && !cmd.isEmpty()) {
-                    Player p = plugin.getServer().getPlayer(uuid);
-                    if (p != null) {
-                        final String finalCmd = cmd;
-                        plugin.getServer().getScheduler().runTask(plugin, () -> p.performCommand(finalCmd));
+                String[] item = cat.items.get(i);
+                String cmd = item[1];
+                String action = item.length > 3 ? item[3] : "";
+                Player p = plugin.getServer().getPlayer(uuid);
+                if (p == null) return;
+                // action 优先：打开对应的 CustomForm，而不是直接执行命令
+                if (action != null && !action.isBlank()) {
+                    switch (action.toLowerCase()) {
+                        case "tpa-input" -> teleportForms.openTpa(p);
+                        case "dominion-all" -> teleportForms.openDominionAll(p);
+                        case "dominion-mine" -> teleportForms.openDominionMine(p);
+                        default -> {
+                            if (cmd != null && !cmd.isEmpty()) {
+                                final String finalCmd = cmd;
+                                plugin.getServer().getScheduler().runTask(plugin, () -> p.performCommand(finalCmd));
+                            }
+                        }
                     }
+                    return;
+                }
+                if (cmd != null && !cmd.isEmpty()) {
+                    final String finalCmd = cmd;
+                    plugin.getServer().getScheduler().runTask(plugin, () -> p.performCommand(finalCmd));
                 }
             }
         });

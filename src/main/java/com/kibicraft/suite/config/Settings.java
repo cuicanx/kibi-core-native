@@ -168,6 +168,7 @@ public final class Settings {
     public String clockDefaultContent() { return c("menu-clock.form.default-content", "{text}此后使用菜单物品将不再询问"); }
     public String clockButtonAsk() { return c("menu-clock.form.button-ask", "每次询问"); }
     public String clockChoiceMessage() { return c("menu-clock.form.choice-message", "{accent}已保存默认菜单类型：{text}{type}"); }
+    public boolean clockChatNotice() { return cfg.getBoolean("menu-clock.form.chat-notice", false); }
     public String clockJoinMessage() { return c("menu-clock.join-message", "{accent}[菜单] 你获得了一个菜单时钟!"); }
     public String clockFullMessage() { return c("menu-clock.full-message", "{back}[菜单] 背包已满，请腾出空间后重新登录"); }
 

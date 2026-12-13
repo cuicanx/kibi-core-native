@@ -152,6 +152,8 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
         // 用 plugin.yml 声明 + setExecutor：PlugMan 热重载会重新绑定，Brigadier 动态注册则不会。
         org.bukkit.command.PluginCommand menuCmd = getCommand("gmenu");
         if (menuCmd != null) menuCmd.setExecutor(this);
+        org.bukkit.command.PluginCommand menuSetCmd = getCommand("menuset");
+        if (menuSetCmd != null) menuSetCmd.setExecutor(this);
         org.bukkit.command.PluginCommand adminCmd = getCommand("kibi-core");
         if (adminCmd != null) adminCmd.setExecutor(this);
     }
@@ -169,6 +171,14 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
                 return true;
             }
             menu.open(p);
+            return true;
+        }
+        if (name.equals("menuset")) {
+            if (!(sender instanceof Player p)) {
+                sender.sendMessage("§c该命令只能由玩家使用。");
+                return true;
+            }
+            if (menuClock != null) menuClock.openDefaultForm(p);
             return true;
         }
         if (name.equals("kibi-core")) {
@@ -217,6 +227,7 @@ public final class KibiSuite extends JavaPlugin implements Listener, TabExecutor
         sender.sendMessage("§7/" + settings.adminCommand() + " stats §8- 进服统计");
         sender.sendMessage("§7/" + settings.adminCommand() + " diag §8- 基岩自检");
         sender.sendMessage("§7/" + settings.adminCommand() + " debug on|off §8- 调试日志开关");
+        sender.sendMessage("§7/menuset §8- 基岩版重设默认菜单类型");
         sender.sendMessage("§7/" + settings.menuCommand() + " §8- 打开基岩菜单");
     }
 
