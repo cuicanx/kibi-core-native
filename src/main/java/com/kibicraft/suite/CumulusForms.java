@@ -199,6 +199,14 @@ public final class CumulusForms {
      * 提交取消时回调 null。
      */
     public static Object custom(String title, java.util.List<Field> fields, java.util.function.Consumer<Object[]> onSubmit) {
+        return custom(title, fields, onSubmit, null);
+    }
+
+    /**
+     * 带「关闭/取消」回调的 CustomForm。玩家点右上角 X 时触发 onClose（同样切回主线程）。
+     */
+    public static Object custom(String title, java.util.List<Field> fields,
+                                java.util.function.Consumer<Object[]> onSubmit, Runnable onClose) {
         try {
             Class<?> custom = cumulus("form.CustomForm");
             Object builder = custom.getMethod("builder").invoke(null);
@@ -239,7 +247,18 @@ public final class CumulusForms {
                 }
             };
             call(builder, "validResultHandler", Consumer.class, handler);
-            call(builder, "closedOrInvalidResultHandler", Runnable.class, (Runnable) () -> { });
+            Runnable closeHandler = () -> {
+                if (onClose == null) return;
+                if (Bukkit.isPrimaryThread()) {
+                    onClose.run();
+                } else {
+                    Bukkit.getScheduler().runTask(org.bukkit.plugin.java.JavaPlugin.getPlugin(KibiSuite.class), () -> {
+                        try { onClose.run(); }
+                        catch (Throwable t) { KibiSuite.warn("[表单] CustomForm 关闭回调异常: " + t); }
+                    });
+                }
+            };
+            call(builder, "closedOrInvalidResultHandler", Runnable.class, closeHandler);
             Object form = call(builder, "build");
             KibiSuite.debug("CustomForm 构造完成: " + form.getClass().getName());
             return form;

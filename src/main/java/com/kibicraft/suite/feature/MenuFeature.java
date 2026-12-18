@@ -39,6 +39,19 @@ public final class MenuFeature {
     public void reload() { categories.clear(); load(); }
     public void stop() { }
 
+    /**
+     * 给按钮文字追加换行以加大行高——基岩 SimpleForm 没有独立的间距 API，
+     * 图标与文字挤在一起时，用 \n 撑高按钮是最稳定的做法。数量由 config.yml 的
+     * menu-form.button-spacing 控制（0=不加）。
+     */
+    private String pad(String label) {
+        int n = settings.buttonSpacing();
+        if (n <= 0) return label;
+        StringBuilder sb = new StringBuilder(label);
+        for (int i = 0; i < n; i++) sb.append('\n');
+        return sb.toString();
+    }
+
     private void load() {
         FileConfiguration m = settings.menus();
         if (m == null) return;
@@ -103,10 +116,10 @@ public final class MenuFeature {
         List<String> buttons = new ArrayList<>();
         List<String> icons = new ArrayList<>();
         for (Cat cat : categories) {
-            buttons.add(settings.theme(cat.title));
+            buttons.add(pad(settings.theme(cat.title)));
             icons.add(settings.formIconsEnabled() ? cat.icon : "");
         }
-        buttons.add(back);
+        buttons.add(pad(back));
         icons.add(settings.formIconsEnabled() ? backIcon : "");
         Object form = CumulusForms.simple(title, content, buttons, icons, i -> {
             if (i >= 0 && i < categories.size()) showCategory(uuid, categories.get(i), back);
@@ -118,10 +131,10 @@ public final class MenuFeature {
         List<String> buttons = new ArrayList<>();
         List<String> icons = new ArrayList<>();
         for (String[] item : cat.items) {
-            buttons.add(settings.theme(item[0]));
+            buttons.add(pad(settings.theme(item[0])));
             icons.add(settings.formIconsEnabled() ? item[2] : "");
         }
-        buttons.add(back);
+        buttons.add(pad(back));
         icons.add(settings.formIconsEnabled() ? iconValue("", "back") : "");
         Object form = CumulusForms.simple(settings.theme(cat.title), settings.theme(cat.content), buttons, icons, i -> {
             if (i < 0) return;
@@ -134,10 +147,12 @@ public final class MenuFeature {
                 if (p == null) return;
                 // action 优先：打开对应的 CustomForm，而不是直接执行命令
                 if (action != null && !action.isBlank()) {
+                    // 返回上一级：回到当前分类菜单（表单底部「返回上一级」按钮 / CustomForm 的返回项用它）
+                    final Runnable backToCategory = () -> showCategory(uuid, cat, back);
                     switch (action.toLowerCase()) {
-                        case "tpa-input" -> teleportForms.openTpa(p);
-                        case "dominion-all" -> teleportForms.openDominionAll(p);
-                        case "dominion-mine" -> teleportForms.openDominionMine(p);
+                        case "tpa-input", "tpa-list" -> teleportForms.openTpa(p, backToCategory);
+                        case "dominion-all" -> teleportForms.openDominionAll(p, backToCategory);
+                        case "dominion-mine" -> teleportForms.openDominionMine(p, backToCategory);
                         default -> {
                             if (cmd != null && !cmd.isEmpty()) {
                                 final String finalCmd = cmd;

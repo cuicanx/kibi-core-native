@@ -130,6 +130,8 @@ public final class Settings {
 
     // ---------- 表单显示 ----------
     public boolean formIconsEnabled() { return cfg.getBoolean("menu-form.icons-enabled", false); }
+    /** 按钮行间距：在按钮文字后追加的换行符数量，0=不加。 */
+    public int buttonSpacing() { return Math.max(0, Math.min(3, cfg.getInt("menu-form.button-spacing", 1))); }
     public String formIconType() {
         String t = c("menu-form.icon-type", "URL").toUpperCase();
         return (t.equals("URL") ? "URL" : "PATH");

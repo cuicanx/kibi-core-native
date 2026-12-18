@@ -39,36 +39,37 @@ theme:
 
 # ---------- 基岩表单外观 ----------
 menu-form:
-  # 按钮图标总开关。基岩版 PATH 图标要求资源包内真实图片，vanilla 物品纹理路径
-  # 会显示成紫黑棋盘格，故统一使用 URL 直链（Minecraft 原版物品纹理 CDN）。
+  # 按钮图标总开关。图标走本地资源包 KibiMenuIcons.mcpack（放到 Geyser-Spigot/packs/），
+  # 全部用 PATH 指向 textures/kibi/ 下的真实 PNG，零网络延迟、无紫黑棋盘格。
   icons-enabled: true
   # 未显式写类型时使用的图标类型：PATH=资源包路径，URL=图片直链
-  icon-type: URL
+  icon-type: PATH
+  # 按钮行间距：在按钮文字后追加的换行符数量，加大行高避免图标与文字挤在一起（0=不加）
+  button-spacing: 1
   # 分类按钮默认图标（可在 menus.yml 每个分类/按钮上用 icon 覆盖，写 none 表示不要图标）
   default-icons:
-    teleport: '/item/compass_00.png'
-    function: '/item/clock_00.png'
-    toolbox: '/block/crafting_table_front.png'
-    personal: '/item/diamond.png'
-    back: '/item/arrow.png'
+    teleport: 'textures/kibi/compass'
+    function: 'textures/kibi/beacon'
+    toolbox: 'textures/kibi/crafting_table'
+    personal: 'textures/kibi/player_head'
+    back: 'textures/kibi/barrier'
     _fallback: ''
 
 # ---------- 传送类 CustomForm ----------
 teleport-forms:
+  # 下拉列表中「返回上一级」项的文案（选它或点右上角 X 都回到来源分类菜单）
+  back-option: '{back}← 返回上一级'
   tpa:
     title: '{title}传送至玩家'
-    input-label: '{text}玩家名'
-    placeholder: '输入玩家名'
-    hint: '{text}输入玩家名后提交，将向其发送传送请求'
+    content: '{text}选择要传送到的玩家：'
+    dropdown-label: '{text}在线玩家'
   dominion-all:
     title: '{title}传送至领地'
-    content: '{text}全服领地'
-    hint: '{text}下拉选择要传送的领地'
+    content: '{text}以下是你可传送的领地：'
     dropdown-label: '{text}选择领地'
   dominion-mine:
     title: '{title}我的领地'
-    content: '{text}你的领地'
-    hint: '{text}下拉选择你的领地'
+    content: '{text}选择你的领地：'
     dropdown-label: '{text}选择领地'
 
 # ---------- 功能总开关 ----------
@@ -174,10 +175,10 @@ menu-clock:
     # 默认关闭；需要时用指令 /menuset 重新打开设置表单。
     chat-notice: false
     choice-message: '{accent}已保存默认菜单类型：{text}{type}'
-    # 三个按钮图标（Java/基岩/设置默认）。留空=无图标；需要时用 URL:图片直链。
-    icon-java: ''
-    icon-bedrock: ''
-    icon-default: ''
+    # 三个按钮图标（Java/基岩/设置默认）。留空=无图标；本地资源包用 PATH:textures/kibi/<名称>。
+    icon-java: 'PATH:textures/kibi/crafting_table'
+    icon-bedrock: 'PATH:textures/kibi/bedrock'
+    icon-default: 'PATH:textures/kibi/clock'
   join-message: '{accent}[菜单] 你获得了一个菜单时钟!'
   full-message: '{back}[菜单] 背包已满，请腾出空间后重新登录'
 

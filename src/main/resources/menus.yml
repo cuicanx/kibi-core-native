@@ -1,133 +1,140 @@
+# 基岩表单菜单配置（/gmenu）
+# 图标全部走本地资源包 KibiMenuIcons.mcpack，格式 PATH:textures/kibi/<名称>
+# 语义对照 Java 版菜单（TrMenu）各选项的物品图标，见 _icons/textures/kibi/。
 main:
   title: '{title}心域物语 §r§8· 菜单'
   content: '{text}选择一个分类：'
-  back-icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/arrow.png
+  back-icon: PATH:textures/kibi/barrier
   back-button: '{back}返回上一级'
 categories:
+  # 传送 —— Java 主菜单 T 为 Compass
   teleport:
     enabled: true
     title: '{title}传送'
     content: '{text}选择传送功能：'
-    icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/compass_00.png
+    icon: PATH:textures/kibi/compass
     items:
     - label: '{accent}随机传送'
       command: rtp
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/compass_00.png
+      icon: PATH:textures/kibi/compass
       enabled: true
     - label: '{accent}传送锚点 /warp'
       command: warp
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/map.png
+      icon: PATH:textures/kibi/recovery_compass
       enabled: true
     - label: '{accent}家园列表 /home'
       command: home
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/emerald.png
+      icon: PATH:textures/kibi/bed_red
       enabled: true
     - label: '{accent}设置家园（默认）'
       command: sethome 默认
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/diamond.png
+      icon: PATH:textures/kibi/bed_red
       enabled: true
     - label: '{accent}传送至玩家'
       command: tpa
-      action: tpa-input
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/compass_00.png
+      action: tpa-list
+      icon: PATH:textures/kibi/ender_pearl
       enabled: true
     - label: '{accent}传送至领地（全服列表）'
       command: dominion tp
       action: dominion-all
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/diamond.png
+      icon: PATH:textures/kibi/ender_eye
       enabled: true
+  # 功能 —— Java 主菜单 F 为 Beacon
   function:
     enabled: true
     title: '{title}功能'
     content: '{text}常用功能：'
-    icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/clock_00.png
+    icon: PATH:textures/kibi/beacon
     items:
     - label: '{text}签到'
       command: litesignin gui
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/book.png
+      icon: PATH:textures/kibi/clock
       enabled: true
     - label: '{accent}称号商店'
       command: plt shop
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/emerald.png
+      icon: PATH:textures/kibi/shulker_box_blue
       enabled: true
     - label: '{accent}查看高级附魔'
       command: eenchants list
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/book.png
+      icon: PATH:textures/kibi/enchanted_book
       enabled: true
     - label: '{accent}我的领地'
       command: dominion
       action: dominion-mine
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/diamond.png
+      icon: PATH:textures/kibi/golden_shovel
       enabled: true
     - label: '{accent}MC 技能菜单'
       command: skills
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/iron_sword.png
+      icon: PATH:textures/kibi/nether_star
       enabled: true
     - label: '{accent}服务器商店（黑市）'
       command: blackmarket
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/chest_minecart.png
+      icon: PATH:textures/kibi/barrel
       enabled: true
     - label: '{text}墓碑菜单'
       command: gravesx
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/paper.png
+      icon: PATH:textures/kibi/skeleton_skull
       enabled: true
+  # 工具箱 —— Java 主菜单对应的工作台/铁砧等
   toolbox:
     enabled: true
     title: '{title}工具箱'
     content: '{text}快捷功能（部分容器在基岩端可能异常）：'
-    icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/block/crafting_table_front.png
+    icon: PATH:textures/kibi/crafting_table
     items:
     - label: '{accent}末影箱（可能异常）'
       command: enderchest
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/diamond.png
+      icon: PATH:textures/kibi/obsidian
       enabled: true
     - label: '{accent}铁砧（可能异常）'
       command: anvil
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/block/anvil.png
+      icon: PATH:textures/kibi/anvil
       enabled: true
     - label: '{accent}砂轮（可能异常）'
       command: grindstone
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/iron_sword.png
+      icon: PATH:textures/kibi/grindstone
       enabled: true
     - label: '{accent}锻造台（可能异常）'
       command: smithingtable
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/block/anvil.png
+      icon: PATH:textures/kibi/smithing_table
       enabled: true
     - label: '{accent}工作台（可能异常）'
       command: workbench
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/block/crafting_table_front.png
+      icon: PATH:textures/kibi/crafting_table
       enabled: true
     - label: '{text}戴帽子'
       command: hat
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/paper.png
+      icon: PATH:textures/kibi/chainmail_helmet
       enabled: true
     - label: '{text}坐下'
       command: sit
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/arrow.png
+      icon: PATH:textures/kibi/birch_stairs
       enabled: true
+  # 个人信息 —— Java 主菜单 H 为玩家头颅
   personal:
     enabled: true
     title: '{title}个人信息'
     content: '{text}账户与个人信息：'
-    icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/diamond.png
+    icon: PATH:textures/kibi/player_head
     items:
     - label: '{accent}称号仓库'
       command: plt open
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/diamond.png
+      icon: PATH:textures/kibi/name_tag
       enabled: true
     - label: '{accent}我的交易记录'
       command: bmrecord
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/paper.png
+      icon: PATH:textures/kibi/bookshelf
       enabled: true
     - label: '{text}更换皮肤'
       command: skins
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/paper.png
+      icon: PATH:textures/kibi/creeper_head
       enabled: true
     - label: '{text}刷新皮肤'
       command: skin update
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/paper.png
+      icon: PATH:textures/kibi/spectral_arrow
       enabled: true
     - label: '{back}点击自杀'
       command: suicide
-      icon: URL:https://cdn.jsdelivr.net/gh/misode/mcmeta@assets/assets/minecraft/textures/item/arrow.png
+      icon: PATH:textures/kibi/beacon
       enabled: true

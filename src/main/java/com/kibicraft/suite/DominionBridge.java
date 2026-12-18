@@ -72,6 +72,68 @@ public final class DominionBridge {
         return out;
     }
 
+    /**
+     * 可传送领地列表：仅收录「玩家对该领地拥有 TELEPORT 权限」或「领地允许访客传送(TELEPORT flag)」的领地。
+     *
+     * <p>对应 Dominion 的 PriFlag {@code Flags.TELEPORT}。判定依据（与 /dominion tp 插件内部一致）：
+     * <ol>
+     *   <li>拥有者/管理员/成员组通过 checkPrivilegeFlagSilence(dto, TELEPORT, player) 判定；</li>
+     *   <li>访客开放通过 dto.getGuestFlagValue(TELEPORT) 判定。</li>
+     * </ol>
+     * 两项任一为 true 才收录，避免把「不可传送」的领地列进表单让玩家点了报错。
+     */
+    public static List<String> listTeleportable(Player player) {
+        List<String> out = new ArrayList<>();
+        if (player == null) return out;
+        try {
+            Object a = api();
+            if (a == null) return out;
+            ClassLoader cl = dominionLoader();
+
+            // Flags.TELEPORT —— PriFlag 常量
+            Class<?> flags = Class.forName("cn.lunadeer.dominion.api.dtos.flag.Flags", true, cl);
+            Object teleportFlag = flags.getField("TELEPORT").get(null);
+            Class<?> priFlagClass = Class.forName("cn.lunadeer.dominion.api.dtos.flag.PriFlag", true, cl);
+            Class<?> dominionDtoClass = Class.forName("cn.lunadeer.dominion.api.dtos.DominionDTO", true, cl);
+
+            Method checkMgr = a.getClass().getMethod("checkPrivilegeFlagSilence",
+                    dominionDtoClass, priFlagClass, org.bukkit.entity.Player.class);
+            Method guestFlag = dominionDtoClass.getMethod("getGuestFlagValue", priFlagClass);
+            Method getTp = dominionDtoClass.getMethod("getTpLocation");
+            Method getName = dominionDtoClass.getMethod("getName");
+            Method getOwner = dominionDtoClass.getMethod("getOwner");
+            Method getPlayerName = a.getClass().getMethod("getPlayerName", UUID.class);
+
+            Method all = a.getClass().getMethod("getAllDominions");
+            Object result = all.invoke(a);
+            if (!(result instanceof Iterable<?> iterable)) return out;
+            for (Object dto : iterable) {
+                try {
+                    // 未设置传送点的领地不可传送，直接跳过
+                    if (getTp.invoke(dto) == null) continue;
+                    boolean memberCan = Boolean.TRUE.equals(checkMgr.invoke(a, dto, teleportFlag, player));
+                    boolean guestCan = Boolean.TRUE.equals(guestFlag.invoke(dto, teleportFlag));
+                    // 拥有者总是可传送（覆盖 checkPrivilegeFlagSilence 对 owner 判定异常的情况）
+                    Object owner = getOwner.invoke(dto);
+                    boolean ownerCan = owner instanceof UUID u && u.equals(player.getUniqueId());
+                    if (!memberCan && !guestCan && !ownerCan) continue;
+
+                    String name = (String) getName.invoke(dto);
+                    if (name == null || name.isBlank()) continue;
+                    String ownerName = "";
+                    if (owner instanceof UUID u) {
+                        Object n = getPlayerName.invoke(a, u);
+                        ownerName = n instanceof String s ? s : Bukkit.getOfflinePlayer(u).getName();
+                    }
+                    out.add(ownerName == null || ownerName.isBlank() ? name : name + " (" + ownerName + ")");
+                } catch (Throwable ignored) { }
+            }
+        } catch (Throwable t) {
+            KibiSuite.warn("[领地] 读取可传送领地失败: " + t);
+        }
+        return out;
+    }
+
     /** 从 "名称 (拥有者)" 显示串里提取纯领地名（传送命令用）。 */
     public static String pureName(String display) {
         if (display == null) return "";
